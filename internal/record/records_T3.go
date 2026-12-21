@@ -47,7 +47,18 @@ func validClip(hour, file string) bool {
 // Descend one component at a time, pinning each directory before using it.
 // A name replaced between Lstat and OpenRoot must still identify the same directory.
 func archiveDir(root, name, hour string, create bool) (*os.Root, error) {
-	if !filepath.IsAbs(root) || validateName(name) != nil || !calendar(hour) {
+	if validateName(name) != nil || !calendar(hour) {
+		return nil, fs.ErrInvalid
+	}
+	parts := []string{name}
+	if hour != "" {
+		parts = append(parts, strings.Split(hour, "/")...)
+	}
+	return openArchiveDir(root, parts, create)
+}
+
+func openArchiveDir(root string, suffix []string, create bool) (*os.Root, error) {
+	if !filepath.IsAbs(root) {
 		return nil, fs.ErrInvalid
 	}
 	volume := filepath.VolumeName(root)
@@ -56,10 +67,7 @@ func archiveDir(root, name, hour string, create bool) (*os.Root, error) {
 		return nil, err
 	}
 	parts := strings.Split(filepath.ToSlash(root[len(volume):]), "/")
-	parts = append(parts, name)
-	if hour != "" {
-		parts = append(parts, strings.Split(hour, "/")...)
-	}
+	parts = append(parts, suffix...)
 	for _, part := range parts {
 		if part == "" || part == "." {
 			continue

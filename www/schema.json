@@ -503,6 +503,11 @@
           "type": "string",
           "description": "Absolute archive root. One subdirectory per stream."
         },
+        "retention": {
+          "type": ["string", "number"],
+          "default": "24*7",
+          "description": "Global retention in hours. Use arithmetic such as 24*7 or 0 to disable hourly cleanup."
+        },
         "segment": {
           "type": "string",
           "description": "Full recording segment duration (10m)"

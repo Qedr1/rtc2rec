@@ -14,6 +14,7 @@ import (
 
 	"github.com/AlexxIT/go2rtc/internal/app"
 	"github.com/AlexxIT/go2rtc/pkg/yaml"
+	yamlv3 "go.yaml.in/yaml/v3"
 )
 
 type Intervals struct {
@@ -21,8 +22,25 @@ type Intervals struct {
 	Pre     string `yaml:"prebuffer,omitempty" json:"prebuffer"`
 	Post    string `yaml:"postbuffer,omitempty" json:"postbuffer"`
 }
+
+// Both numeric and expression inputs are kept as text for round trips.
+type retentionHours string
+
+func (h *retentionHours) UnmarshalJSON(data []byte) error {
+	if data[0] == '"' {
+		return json.Unmarshal(data, (*string)(h))
+	}
+	var number json.Number
+	if err := json.Unmarshal(data, &number); err != nil || number == "" {
+		return errors.New("retention must be hours or an expression")
+	}
+	*h = retentionHours(number)
+	return nil
+}
+
 type Defaults struct {
-	Root      string `yaml:"root" json:"root"`
+	Retention retentionHours `yaml:"retention" json:"retention"`
+	Root      string         `yaml:"root" json:"root"`
 	Intervals `yaml:",inline"`
 }
 type Camera struct {
@@ -35,7 +53,21 @@ type config struct {
 	Streams  map[string]Camera `yaml:"streams"`
 }
 
+// Only an absent setting inherits the default. A malformed YAML value must
+// never silently enable deletion, even when the loader keeps partial data.
+func (c *config) UnmarshalYAML(n *yamlv3.Node) error {
+	type plain config
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == "retention" {
+			c.Retention = ""
+		}
+	}
+	return n.Decode((*plain)(c))
+}
+
 func (d Defaults) effective(c Camera) Defaults {
+	// Retention belongs to the archive, not to an individual capture worker.
+	d.Retention = ""
 	if c.Segment != "" {
 		d.Segment = c.Segment
 	}
@@ -170,7 +202,7 @@ func persist(name string, d Defaults, p patch) error {
 	return app.UpdateConfig(func(b []byte) ([]byte, error) {
 		if name == "" {
 			var err error
-			for _, item := range []struct{ k, v string }{{"root", d.Root}, {"segment", d.Segment}, {"prebuffer", d.Pre}, {"postbuffer", d.Post}} {
+			for _, item := range []struct{ k, v string }{{"root", d.Root}, {"retention", string(d.Retention)}, {"segment", d.Segment}, {"prebuffer", d.Pre}, {"postbuffer", d.Post}} {
 				b, err = yaml.Patch(b, []string{"record", item.k}, item.v)
 				if err != nil {
 					return nil, err

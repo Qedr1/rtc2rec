@@ -7,7 +7,7 @@ const {lab,until,inspect} = require('./lab_T1.cjs');
 test('record/config: validate, persist, inherit, reset and restart', async t=>{
     const {call,root,stop,start,config}=await lab(t);
     const globals = await call('record/config');
-    assert.deepEqual(globals,{root,segment:'10m',prebuffer:'10s',postbuffer:'10s'});
+    assert.deepEqual(globals,{root,segment:'10m',prebuffer:'10s',postbuffer:'10s',retention:'24*7'});
     const before = fs.readFileSync(config,'utf8');
     await call('record/config',{...globals,root:'../escape'},400);
     await call('record/config',{...globals,segment:'-1m'},400);
@@ -149,4 +149,35 @@ test('record: credentials stay private and survive changing the mode',async t=>{
     assert.ok(!JSON.stringify(await call('record?src=a')).includes(secret));
     await call('record?src=a',{mode:'off',username:'',password:''});
     assert.ok(!fs.readFileSync(config,'utf8').includes(secret));
+});
+
+test('record/config: validate retention, persist its expression and keep recording',async t=>{
+    const {call,config,start,stop,files}=await lab(t);
+    const settings=await call('record/config');
+    assert.equal(settings.retention,'24*7');
+    const before=fs.readFileSync(config,'utf8');
+    for(const retention of [null,false,{},'','-1','1/0','(24*7','1+','2**4','a','24h','0.00000000000001','99999999999999','24/*7*/']) {
+        await call('record/config',{retention},400);
+        assert.equal(fs.readFileSync(config,'utf8'),before);
+    }
+    for(const [expr,hours] of [['168',168],['24*30',720],['(1+2)*24 - 12/2',66],['3/2',1.5],['0',0]]){
+        assert.equal((await call('record/config?retention='+encodeURIComponent(expr))).hours,hours);
+    }
+    assert.equal((await call('record/config')).retention,'24*7');
+    await call('record?src=a',{mode:'full'});
+    const file=await until(()=>files('a').find(f=>fs.statSync(f).size>50000));
+    const retention='24 * (3+4)';
+    await call('record/config',{retention:168});
+    assert.equal((await call('record/config')).retention,'168');
+    await call('record/config',{retention:'0'});
+    assert.equal((await call('record/config')).retention,'0');
+    await call('record/config',{retention});
+    const bytes=fs.statSync(file).size;
+    await until(()=>fs.statSync(file).size>bytes);
+    assert.deepEqual(files('a'),[file]);
+    await call('record?src=a',{mode:'off'});
+    await stop();
+    assert.ok(fs.readFileSync(config,'utf8').includes(retention));
+    await start();
+    assert.equal((await call('record/config')).retention,retention);
 });

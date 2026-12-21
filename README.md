@@ -36,19 +36,27 @@ Playback or download
 
 ### Recorder
 
-Open **record**, set **Archive root** to an absolute path the service can write to, and select **Save defaults**. Choose **Configure** next to a camera, pick a mode, and select **Save camera**.
+Open **record** at **/record.html** and set **Archive root** to an absolute path the service can write to.
+
+**Retention (hours)** sets one limit for all cameras. The default is **24\*7** (168 hours, or 7 days). Enter a number such as **48** or an arithmetic expression such as **24\*30**. The field accepts parentheses and shows the result in hours and days. Enter **0** to disable automatic cleanup.
+
+Select **Save defaults** to apply the settings. Changing retention alone does not interrupt recording.
+
+Every hour, rtc2rec deletes expired MP4 clips and removes empty hour, day, month, and year folders. It measures each clip’s age from the last write to the file and skips active recordings and links. **A shorter retention period also applies to existing clips at the next cleanup.**
+
+Choose **Configure** next to a camera, pick a mode, and select **Save camera**.
 
 | Mode | When the recorder saves video | Settings |
 | --- | --- | --- |
 | **Full record** | Continuously, starting a new file at the next keyframe once the target duration is reached. | **File duration** defaults to 10 minutes. |
 | **Motion detect only** | When the camera reports motion. Each new event resets the **After last motion** timer. | **Before motion** and **After last motion** each default to 10 seconds. |
-| **Off** | Recording stops. Existing clips stay in the archive. | No intervals apply. |
+| **Off** | Recording stops. | Global retention still applies to existing clips. |
 
 **Motion detect only** becomes available after rtc2rec successfully subscribes to the camera’s motion events. If discovery fails, enter the camera’s ONVIF address and credentials, save the settings, and select **Probe saved settings**.
 
-Override any interval for an individual camera or leave the field blank to inherit the shared default.
+You can override the file duration and motion intervals for each camera. Leave a field blank to inherit its default.
 
-![Recording settings with shared intervals and per-camera overrides for cam104](website/public/images/rtc2rec-settings.png)
+![Recording settings showing seven-day retention for all cameras and inherited intervals for cam104](website/public/images/rtc2rec-settings.png)
 
 ### Archive browser
 

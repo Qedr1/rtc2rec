@@ -12,6 +12,9 @@
         form.settings label {display: grid; gap: 6px; font-size: 14px}
         input[type=number] {padding: 10px; font: inherit; border: 1px solid #ccc; border-radius: 4px}
         form.settings input, form.settings select {min-width: 0; font-size: 16px}
+        #retention {display: block; box-sizing: border-box; width: 100%; margin: 6px 0}
+        #retention-preview {font-weight: 600; color: #216548}
+        #retention-preview.error {color: #a32121}
         .wide {grid-column: 1/-1}
         .actions {display: flex; flex-wrap: wrap; gap: 8px; align-items: center}
         button[type=submit] {background: #216548; color: white; border-color: #216548}
@@ -34,6 +37,12 @@
     <form id="defaults" class="settings">
         <label class="wide">Archive root<input id="root" type="text" required placeholder="/mnt/4tb/cam" pattern="/.*"></label>
         <div class="wide hint">Files are stored in a separate folder for each stream. Changing the root leaves existing recordings in place.</div>
+        <div class="wide">
+            <label for="retention">Retention (hours)</label>
+            <input id="retention" type="text" required maxlength="128" aria-describedby="retention-preview retention-help">
+            <div id="retention-preview" aria-live="polite"></div>
+            <small id="retention-help">Every hour, recordings older than this limit are deleted for all cameras. Enter 24*7 for a week or 0 to disable cleanup.</small>
+        </div>
         <div class="wide actions"><button type="submit">Save defaults</button><output role="status"></output></div>
     </form>
     <h2>Cameras</h2>
@@ -124,10 +133,30 @@
     async function request(path, data) {
         const response = await fetch('api/' + path, data ? {
             method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
-        } : {cache:'no-store'});
+        } : {cache:'no-store',signal:AbortSignal.timeout(10000)});
         if (!response.ok) throw Error(await response.text() || response.statusText);
         return response.json();
     }
+
+    const retention = $('retention');
+    const preview = $('retention-preview');
+    async function previewRetention() {
+        const value = retention.value;
+        preview.textContent = '';
+        try {
+            const {hours} = await request('record/config?retention=' + encodeURIComponent(value));
+            if (value !== retention.value) return;
+            const days = Number((hours / 24).toPrecision(6));
+            preview.classList.remove('error');
+            preview.textContent = hours === 0 ? 'Cleanup disabled' :
+                hours + (hours === 1 ? ' hour' : ' hours') + ' (' + days + (days === 1 ? ' day)' : ' days)');
+        } catch (e) {
+            if (value !== retention.value) return;
+            preview.textContent = e.message;
+            preview.classList.add('error');
+        }
+    }
+    retention.oninput = previewRetention;
 
     function updateMotion(state) {
         const option = $('mode').querySelector('[value=motion]');
@@ -207,6 +236,8 @@
             if (!globals) {
                 globals = await request('record/config');
                 $('root').value = globals.root;
+                retention.value = globals.retention;
+                previewRetention();
                 for (const [key, , unit] of fields) $(key).value = seconds(globals[key]) / unit;
             }
             await refresh();
@@ -235,7 +266,7 @@
             message(form, 'Saving…');
             try {
                 if (form === defaults) {
-                    globals = await request('record/config', {root:$('root').value, ...intervals('')});
+                    globals = await request('record/config', {root:$('root').value, retention:retention.value, ...intervals('')});
                     for (const [key, , unit] of fields) $('camera-' + key).placeholder = seconds(globals[key]) / unit;
                 } else {
                     const addr = $('address').value.trim().replace(/^onvif:\/\//, '');

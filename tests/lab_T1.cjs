@@ -52,7 +52,8 @@ async function lab(t, live = false, relay = false) {
     ].join('\n'),{mode:0o600});
     const call = async (endpoint, body, status = 200, method = body ? 'PUT' : 'GET') => {
         const response = await fetch(url+'/api/'+endpoint, {
-            method, body: JSON.stringify(body), signal: AbortSignal.timeout(18000)
+            // The lab restarts the server on the same port. Isolate requests across processes.
+            method, headers:{Connection:'close'}, body: JSON.stringify(body), signal: AbortSignal.timeout(18000)
         });
         const text = await response.text();
         assert.equal(response.status,status,endpoint + ' returned ' + response.status);

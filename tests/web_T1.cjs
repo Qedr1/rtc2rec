@@ -177,3 +177,28 @@ test('live: operate two cameras through Record, view together and restart', {
     });
     assert.deepEqual(sizes(),before);
 });
+
+test('record page: global retention preview, errors and persistence',async t=>{
+    const {page,call}=await lab(t);
+    const p=await page();
+    p.setDefaultTimeout(5000);
+    await p.goto('/record.html');
+    const input=p.getByLabel('Retention (hours)',{exact:true});
+    const preview=p.locator('#retention-preview');
+    await until(async()=>await preview.textContent()==='168 hours (7 days)');
+    assert.equal(await input.inputValue(),'24*7');
+    await input.fill('24 / 0');
+    await p.getByRole('button',{name:'Save defaults'}).click();
+    await p.locator('#defaults output.error').waitFor();
+    assert.equal((await call('record/config')).retention,'24*7');
+    await input.fill('0');
+    await until(async()=>await preview.textContent()==='Cleanup disabled');
+    await input.fill('24*30');
+    await input.fill('(5 + 2) * 12');
+    await until(async()=>await preview.textContent()==='84 hours (3.5 days)');
+    await p.getByRole('button',{name:'Save defaults'}).click();
+    await p.locator('#defaults output').filter({hasText:'Saved'}).waitFor();
+    await p.reload();
+    await until(async()=>await input.inputValue()==='(5 + 2) * 12');
+    assert.equal((await call('record/config')).retention,'(5 + 2) * 12');
+});

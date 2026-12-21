@@ -29,6 +29,12 @@ document.head.innerHTML += `
         color: black;
     }
 
+    nav a[aria-current] {
+        background-color: #216548;
+        color: white;
+        box-shadow: inset 0 -3px #8be2bc;
+    }
+
     /* main block */
     main {
         padding: 10px;
@@ -128,9 +134,16 @@ document.body.innerHTML = `
         <a href="index.html"><b>go2rtc</b></a>
         <a href="add.html">add</a>
         <a href="config.html">config</a>
-        <a href="record_T1.html">record</a>
+        <a href="record.html">record</a>
         <a href="log.html">log</a>
         <a href="net.html">net</a>
     </nav>
 </header>
 ` + document.body.innerHTML;
+
+{
+    const page = location.pathname.split('/').pop() || 'index.html';
+    const section = page === 'records_T3.html' ? 'record.html' : page === 'links.html' ? 'index.html' : page;
+    const link = Array.from(document.querySelectorAll('header nav a')).find(a => a.getAttribute('href') === section);
+    if (link) link.setAttribute('aria-current', page === section ? 'page' : 'location');
+}

@@ -186,21 +186,21 @@ func (w *worker) capture(parent context.Context, ticks <-chan time.Time) (err er
 		expiry = nil
 		deadline = time.Time{}
 		w.mu.Lock()
+		defer w.mu.Unlock()
 		w.Filename = ""
 		w.Buffered = 0
 		w.State = "waiting"
-		w.mu.Unlock()
 		return a.close()
 	}
 	openClip := func(first sample) error {
+		w.mu.Lock()
+		defer w.mu.Unlock()
 		if e := a.open(w.settings.Root, w.name, stamp, codecs, first); e != nil {
 			return e
 		}
-		w.mu.Lock()
 		w.Filename = filepath.Base(a.file.Name())
 		w.State = "recording"
 		w.Error = ""
-		w.mu.Unlock()
 		return nil
 	}
 	for ctx.Err() == nil {

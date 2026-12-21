@@ -120,7 +120,7 @@
             '<td><label><input type="checkbox" value="full">Full record</label>' +
             '<label hidden><input type="checkbox" value="motion">Motion detect only</label>' +
             '<button type="button" hidden>Stop motion recording</button>' +
-            `<a class="record-state" href="record_T1.html?src=${src}"></a></td>` +
+            `<a class="record-state" href="record.html?src=${src}"></a></td>` +
             '<td>' + templates.map(link => link.replace(/\{name\}/g, () => src)).join(' ') + '</td>';
         tr.querySelector('.viewer').name = name;
         tr.querySelector('label').append(name);

@@ -19,11 +19,13 @@ import (
 type manager struct {
 	mu sync.Mutex
 	config
-	running  map[string]*worker
-	draining map[string]<-chan struct{}
-	probes   map[string]*motionProbe
-	probing  int
-	closed   bool
+	running       map[string]*worker
+	draining      map[string]<-chan struct{}
+	probes        map[string]*motionProbe
+	probing       int
+	closed        bool
+	cancelCleanup context.CancelFunc
+	cleanupDone   chan struct{}
 }
 
 type motionProbe struct {
@@ -51,6 +53,7 @@ func Init() {
 	var cfg struct {
 		Record config `yaml:"record"`
 	}
+	cfg.Record.Retention = "24*7"
 	cfg.Record.Intervals = Intervals{Segment: "10m", Pre: "10s", Post: "10s"}
 	app.LoadConfig(&cfg)
 	m := &manager{config: cfg.Record, running: make(map[string]*worker), draining: make(map[string]<-chan struct{})}
@@ -58,6 +61,13 @@ func Init() {
 	if m.Streams == nil {
 		m.Streams = make(map[string]Camera)
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	m.cancelCleanup = cancel
+	m.cleanupDone = make(chan struct{})
+	go func() {
+		defer close(m.cleanupDone)
+		m.cleanupLoop(ctx)
+	}()
 	app.OnShutdown(m.stop)
 	streams.Observe(&streams.Observer{Changed: m.changed, Probe: m.probe})
 	for name := range m.Streams {
@@ -71,11 +81,12 @@ func Init() {
 func (m *manager) stop() {
 	m.mu.Lock()
 	m.closed = true
+	m.cancelCleanup()
 	for name, w := range m.running {
 		w.cancel()
 		m.draining[name] = w.done
 	}
-	pending := slices.Collect(maps.Values(m.draining))
+	pending := append(slices.Collect(maps.Values(m.draining)), m.cleanupDone)
 	m.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Second)
 	defer cancel()
@@ -173,6 +184,15 @@ func (m *manager) view(name string) view {
 }
 
 func (m *manager) settings(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Query().Has("retention") {
+		ttl, err := retentionDuration(r.URL.Query().Get("retention"))
+		if err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		api.ResponseJSON(w, map[string]float64{"hours": ttl.Hours()})
+		return
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.closed {
@@ -184,6 +204,10 @@ func (m *manager) settings(w http.ResponseWriter, r *http.Request) {
 	case "PUT":
 		d := m.Defaults
 		if err := decode(w, r, &d); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		if _, err := retentionDuration(string(d.Retention)); err != nil {
 			http.Error(w, err.Error(), 400)
 			return
 		}
