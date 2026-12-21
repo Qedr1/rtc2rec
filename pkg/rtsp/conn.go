@@ -53,6 +53,7 @@ type Conn struct {
 	setupChannels map[*core.Media]byte // RTP channels negotiated by SETUP in this session
 
 	state   atomic.Uint32
+	statsMu sync.Mutex
 	stateMu sync.Mutex
 	writeMu sync.Mutex
 
@@ -317,7 +318,9 @@ func (c *Conn) handleTCPData(reader *bufio.Reader) error {
 		return err
 	}
 
+	c.statsMu.Lock()
 	c.Recv += int(size)
+	c.statsMu.Unlock()
 
 	return c.handleRawPacket(channel, buf)
 }

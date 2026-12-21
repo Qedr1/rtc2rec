@@ -32,6 +32,7 @@ import (
 	"github.com/AlexxIT/go2rtc/internal/nest"
 	"github.com/AlexxIT/go2rtc/internal/ngrok"
 	"github.com/AlexxIT/go2rtc/internal/onvif"
+	"github.com/AlexxIT/go2rtc/internal/record"
 	"github.com/AlexxIT/go2rtc/internal/ring"
 	"github.com/AlexxIT/go2rtc/internal/roborock"
 	"github.com/AlexxIT/go2rtc/internal/rtmp"
@@ -114,6 +115,7 @@ func main() {
 		{"ngrok", ngrok.Init},
 		{"srtp", srtp.Init},
 		// Start
+		{"record", record.Init},
 		{"", streams.Start},
 	}
 
@@ -124,4 +126,5 @@ func main() {
 	}
 
 	shell.WaitForSignal()
+	app.Shutdown()
 }

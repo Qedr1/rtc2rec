@@ -1,14 +1,17 @@
 package probe
 
 import (
+	"encoding/json"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/AlexxIT/go2rtc/pkg/core"
 )
 
 type Probe struct {
 	core.Connection
+	mu sync.Mutex
 }
 
 func Create(name string, query url.Values) *Probe {
@@ -41,7 +44,9 @@ func Create(name string, query url.Values) *Probe {
 func (p *Probe) AddTrack(media *core.Media, codec *core.Codec, track *core.Receiver) error {
 	sender := core.NewSender(media, track.Codec)
 	sender.Handler = func(pkt *core.Packet) {
+		p.mu.Lock()
 		p.Send += len(pkt.Payload)
+		p.mu.Unlock()
 	}
 	sender.HandleRTP(track)
 	p.Senders = append(p.Senders, sender)
@@ -50,4 +55,11 @@ func (p *Probe) AddTrack(media *core.Media, codec *core.Codec, track *core.Recei
 
 func (p *Probe) Start() error {
 	return nil
+}
+
+func (p *Probe) MarshalJSON() ([]byte, error) {
+	p.mu.Lock()
+	snapshot := p.Connection
+	p.mu.Unlock()
+	return json.Marshal(snapshot)
 }

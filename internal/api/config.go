@@ -32,48 +32,42 @@ func configHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if r.Method == "PATCH" {
-			// no need to validate after merge
-			data, err = mergeYAML(app.ConfigPath, data)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
+		code := http.StatusInternalServerError
+		err = app.UpdateConfig(func(prev []byte) ([]byte, error) {
+			if r.Method == "PATCH" {
+				merged, err := mergeYAML(prev, data)
+				if err != nil {
+					code = http.StatusBadRequest
+				}
+				return merged, err
 			}
-		} else {
-			// validate config
-			if err = yaml.Unmarshal(data, map[string]any{}); err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
+			if err := yaml.Unmarshal(data, map[string]any{}); err != nil {
+				return nil, err
 			}
-		}
-
-		if err = os.WriteFile(app.ConfigPath, data, 0644); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+			return data, nil
+		})
+		if err != nil {
+			http.Error(w, err.Error(), code)
 		}
 	}
 }
 
-func mergeYAML(file1 string, yaml2 []byte) ([]byte, error) {
-	// Read the contents of the first YAML file
-	data1, err := os.ReadFile(file1)
-	if err != nil {
-		return nil, err
-	}
-
-	// Unmarshal the first YAML file into a map
+func mergeYAML(yaml1, yaml2 []byte) ([]byte, error) {
 	var config1 map[string]any
-	if err = yaml.Unmarshal(data1, &config1); err != nil {
+	if err := yaml.Unmarshal(yaml1, &config1); err != nil {
 		return nil, err
 	}
 
 	// Unmarshal the second YAML document into a map
 	var config2 map[string]any
-	if err = yaml.Unmarshal(yaml2, &config2); err != nil {
+	if err := yaml.Unmarshal(yaml2, &config2); err != nil {
 		return nil, err
 	}
 
 	// Merge the two maps
+	if config1 == nil {
+		config1 = make(map[string]any)
+	}
 	config1 = merge(config1, config2)
 
 	// Marshal the merged map into YAML

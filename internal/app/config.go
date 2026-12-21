@@ -22,6 +22,11 @@ func LoadConfig(v any) {
 var configMu sync.Mutex
 
 func PatchConfig(path []string, value any) error {
+	return UpdateConfig(func(data []byte) ([]byte, error) { return yaml.Patch(data, path, value) })
+}
+
+// UpdateConfig holds the configuration lock across the entire read/modify/write.
+func UpdateConfig(change func([]byte) ([]byte, error)) error {
 	if ConfigPath == "" {
 		return errors.New("config file disabled")
 	}
@@ -30,9 +35,12 @@ func PatchConfig(path []string, value any) error {
 	defer configMu.Unlock()
 
 	// empty config is OK
-	b, _ := os.ReadFile(ConfigPath)
+	b, err := os.ReadFile(ConfigPath)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
 
-	b, err := yaml.Patch(b, path, value)
+	b, err = change(b)
 	if err != nil {
 		return err
 	}

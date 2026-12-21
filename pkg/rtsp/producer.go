@@ -116,7 +116,12 @@ func (c *Conn) Stop() (err error) {
 }
 
 func (c *Conn) MarshalJSON() ([]byte, error) {
-	return json.Marshal(c.Connection)
+	c.stateMu.Lock()
+	c.statsMu.Lock()
+	snapshot := c.Connection
+	c.statsMu.Unlock()
+	c.stateMu.Unlock()
+	return json.Marshal(snapshot)
 }
 
 // pruneSenders closes and forgets detached senders in the main session.

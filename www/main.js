@@ -128,6 +128,7 @@ document.body.innerHTML = `
         <a href="index.html"><b>go2rtc</b></a>
         <a href="add.html">add</a>
         <a href="config.html">config</a>
+        <a href="record_T1.html">record</a>
         <a href="log.html">log</a>
         <a href="net.html">net</a>
     </nav>

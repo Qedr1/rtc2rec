@@ -133,7 +133,7 @@ func apiWS(w http.ResponseWriter, r *http.Request) {
 
 		if handler := wsHandlers[msg.Type]; handler != nil {
 			go func() {
-				if err = handler(tr, msg); err != nil {
+				if err := handler(tr, msg); err != nil {
 					errMsg := creds.SecretString(err.Error())
 					tr.Write(&Message{Type: "error", Value: msg.Type + ": " + errMsg})
 				}

@@ -39,9 +39,14 @@ func apiStreams(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			api.ResponsePrettyJSON(w, stream)
-
-			stream.RemoveConsumer(cons)
+			defer stream.RemoveConsumer(cons)
+			if o := observer.Load(); o != nil && query.Has("onvif") {
+				info := o.Probe(r.Context(), src)
+				producers, consumers := stream.snapshot()
+				api.ResponsePrettyJSON(w, map[string]any{"producers": producers, "consumers": consumers, "onvif": info})
+			} else {
+				api.ResponsePrettyJSON(w, stream)
+			}
 		} else {
 			api.ResponsePrettyJSON(w, stream)
 		}

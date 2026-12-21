@@ -12,6 +12,9 @@
             align-items: center;
         }
 
+        .record-state {font-size: 13px; color: #555; display:block; margin-top: 4px; max-width:32em; overflow-wrap:anywhere}
+        .record-state[data-state=recording] {color:#116e39}
+        .record-state[data-state=error] {color:#a22222}
         .info {
             color: #888;
         }
@@ -35,6 +38,7 @@
         <tr>
             <th><label><input id="selectall" type="checkbox">name</label></th>
             <th>online</th>
+            <th>Record</th>
             <th>commands</th>
         </tr>
         </thead>
@@ -55,7 +59,7 @@
         .addEventListener('click', () => {
             const url = new URL('stream.html', location.href);
 
-            const streams = document.querySelectorAll('#streams input');
+            const streams = document.querySelectorAll('#streams .viewer');
             streams.forEach(i => {
                 if (i.checked) url.searchParams.append('src', i.name);
             });
@@ -94,55 +98,102 @@
     });
 
     document.getElementById('selectall').addEventListener('change', ev => {
-        document.querySelectorAll('#streams input').forEach(el => {
+        document.querySelectorAll('#streams .viewer').forEach(el => {
             el.checked = ev.target.checked;
         });
     });
 
-    function reload() {
-        const url = new URL('api/streams', location.href);
-        const checkboxStates = {};
-        tbody.querySelectorAll('input[type="checkbox"][name]').forEach(checkbox => {
-            checkboxStates[checkbox.name] = checkbox.checked;
-        });
-        fetch(url, {cache: 'no-cache'}).then(r => r.json()).then(data => {
-            const existingIds = Array.from(tbody.querySelectorAll('tr')).map(tr => tr.dataset['id']);
-            const fetchedIds = [];
+    const rows = new Map();
+    const pending = new Set();
+    let revision = 0;
 
-            for (const [key, value] of Object.entries(data)) {
-                const name = key.replace(/[<">]/g, ''); // sanitize
-                fetchedIds.push(name);
-
-                let tr = tbody.querySelector(`tr[data-id="${name}"]`);
-                const online = value && value.consumers ? value.consumers.length : 0;
-                const src = encodeURIComponent(name);
-                const links = templates.map(link => link.replace('{name}', src)).join(' ');
-
-                if (!tr) {
-                    tr = document.createElement('tr');
-                    tr.dataset['id'] = name;
-                    tbody.appendChild(tr);
-                }
-
-                const isChecked = checkboxStates[name] ? 'checked' : '';
-                tr.innerHTML =
-                    `<td><label><input type="checkbox" name="${name}" ${isChecked}>${name}</label></td>` +
-                    `<td><a href="api/streams?src=${src}">${online} / info</a> / <a href="api/streams?src=${src}&video=all&audio=all&microphone">probe</a> / <a href="net.html?src=${src}">net</a></td>` +
-                    `<td>${links}</td>`;
-            }
-
-            // Remove old rows
-            existingIds.forEach(id => {
-                if (!fetchedIds.includes(id)) {
-                    const trToRemove = tbody.querySelector(`tr[data-id="${id}"]`);
-                    tbody.removeChild(trToRemove);
-                }
-            });
-        });
+    function createRow(name) {
+        const tr = tbody.insertRow();
+        rows.set(name, tr);
+        tr.dataset.id = name;
+        const src = encodeURIComponent(name);
+        tr.innerHTML =
+            '<td><label><input class="viewer" type="checkbox"></label></td>' +
+            `<td><a href="api/streams?src=${src}"></a> / <a href="api/streams?src=${src}&video=all&audio=all&microphone&onvif">probe</a> / <a href="net.html?src=${src}">net</a></td>` +
+            '<td><label><input type="checkbox" value="full">Full record</label>' +
+            '<label><input type="checkbox" value="motion">Motion detect only</label>' +
+            `<a class="record-state" href="record_T1.html?src=${src}"></a></td>` +
+            '<td>' + templates.map(link => link.replace(/\{name\}/g, () => src)).join(' ') + '</td>';
+        tr.querySelector('.viewer').name = name;
+        tr.querySelector('label').append(name);
+        return tr;
     }
 
-    // Auto-reload
-    setInterval(reload, 1000);
+    function show(tr, state) {
+        const target = tr.querySelector('.record-state');
+        tr.querySelectorAll('input[value]').forEach(box => {
+            box.checked = !!state && state.mode === box.value;
+            box.disabled = !state || pending.has(tr);
+        });
+        if (!state) {
+            target.textContent = 'Record unavailable';
+            return;
+        }
+        const error = state.error || state.onvif_error;
+        target.dataset.state = error ? 'error' : state.state;
+        target.textContent = error || (state.state.charAt(0).toUpperCase() + state.state.slice(1));
+        target.title = state.file || '';
+    }
+
+    tbody.addEventListener('change', async ev => {
+        if (!ev.target.matches('input[value]')) return;
+        const tr = ev.target.closest('tr');
+        const mode = ev.target.checked ? ev.target.value : 'off';
+        pending.add(tr);
+        revision++;
+        show(tr, {mode, state:'saving'});
+        try {
+            const response = await fetch('api/record?src=' + encodeURIComponent(tr.dataset.id), {
+                method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode})
+            });
+            if (!response.ok) throw Error(await response.text());
+            const data = await response.json();
+            pending.delete(tr);
+            show(tr, data);
+        } catch (e) {
+            pending.delete(tr);
+            await reload();
+            alert(e.message);
+        } finally {
+            revision++;
+        }
+    });
+
+    async function reload() {
+        const current = ++revision;
+        const [streams, records] = await Promise.all([
+            fetch('api/streams', {cache:'no-store'}).then(r => r.json()),
+            fetch('api/record', {cache:'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+        ]);
+        if (current !== revision) return;
+        for (const [name, value] of Object.entries(streams)) {
+            const tr = rows.get(name) || createRow(name);
+            const online = value && value.consumers ? value.consumers.length : 0;
+            tr.cells[1].firstChild.textContent = online + ' / info';
+            if (!pending.has(tr)) show(tr, Object.hasOwn(records, name) ? records[name] : null);
+        }
+        for (const [name, tr] of rows) {
+            if (!Object.hasOwn(streams, name)) {
+                tr.remove();
+                rows.delete(name);
+            }
+        }
+    }
+
+    async function refresh() {
+        try {
+            await reload();
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setTimeout(refresh, 1000);
+        }
+    }
 
     const url = new URL('api', location.href);
     fetch(url, {cache: 'no-cache'}).then(r => r.json()).then(data => {
@@ -150,7 +201,7 @@
         info.innerText = `version: ${data.version} / config: ${data.config_path}`;
     });
 
-    reload();
+    refresh();
 </script>
 
 </body>

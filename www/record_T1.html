@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>record - go2rtc</title>
+    <style>
+        main {max-width: 1050px; width: 100%; margin: auto; box-sizing: border-box}
+        h1, h2 {margin-bottom: 4px; font-size: 21px}
+        h2 {font-size: 18px}
+        form.settings {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 16px}
+        form.settings label {display: grid; gap: 6px; font-size: 14px}
+        input[type=number] {padding: 10px; font: inherit; border: 1px solid #ccc; border-radius: 4px}
+        form.settings input, form.settings select {min-width: 0; font-size: 16px}
+        .wide {grid-column: 1/-1}
+        .actions {display: flex; flex-wrap: wrap; gap: 8px; align-items: center}
+        button[type=submit] {background: #216548; color: white; border-color: #216548}
+        button:disabled {opacity: 0.6}
+        .hint, small {color: #555; font-size: 14px}
+        output, pre, td {overflow-wrap: anywhere; white-space: pre-wrap}
+        output {color: #216548}
+        output.error {color: #a32121}
+        pre {background: #f3f5f4; padding: 12px}
+        pre:empty {display: none}
+        td small {display: block; margin-top: 5px}
+        @media (max-width: 700px) {form.settings {grid-template-columns: minmax(0,1fr)}}
+        @media (max-width: 480px) {main table thead {display: none} main table tr {border-bottom: 1px solid #ccc}}
+    </style>
+</head>
+<body>
+<script src="main.js"></script>
+<main>
+    <h1>Recording settings</h1>
+    <form id="defaults" class="settings">
+        <label class="wide">Archive root<input id="root" type="text" required placeholder="/mnt/4tb/cam" pattern="/.*"></label>
+        <div class="wide hint">Files are stored in a separate folder for each stream. Changing the root leaves existing recordings in place.</div>
+        <div class="wide actions"><button type="submit">Save defaults</button><output role="status"></output></div>
+    </form>
+    <h2>Cameras</h2>
+    <table>
+        <thead><tr><th>Stream</th><th>Mode</th><th>ONVIF</th><th>Status</th><th>Settings</th></tr></thead>
+        <tbody></tbody>
+    </table>
+    <section hidden>
+        <h2 id="title"></h2>
+        <form id="camera" class="settings">
+            <label>Mode<select id="mode">
+                <option value="off">Off</option>
+                <option value="full">Full record</option>
+                <option value="motion">Motion detect only</option>
+            </select></label>
+            <div class="wide hint">Blank intervals inherit the defaults shown in each field.</div>
+            <div class="wide actions"><button type="button" id="inherit">Use default intervals</button></div>
+            <label class="wide">ONVIF address<input type="text" id="address" placeholder="Auto-discover or enter host:port"></label>
+            <label>Username<input id="user" type="text" autocomplete="off"></label>
+            <label>Password<input id="password" type="password" autocomplete="new-password"></label>
+            <button type="button" id="reuse">Use stream credentials</button>
+            <div class="wide hint" id="credential-note"></div>
+            <div class="wide actions">
+                <button type="submit">Save camera</button>
+                <button type="button" id="probe">Probe saved settings</button>
+                <output role="status"></output>
+            </div>
+        </form>
+        <pre id="probe-result"></pre>
+    </section>
+</main>
+<script>
+    const $ = id => document.getElementById(id);
+    const defaults = $('defaults');
+    const camera = $('camera');
+    const fields = [
+        ['segment', 'File duration (minutes)', 60],
+        ['prebuffer', 'Before motion (seconds)', 1],
+        ['postbuffer', 'After last motion (seconds)', 1]
+    ];
+    const modes = new Map(Array.from($('mode').options, o => [o.value, o.textContent]));
+    const rows = new Map();
+    let selected = new URLSearchParams(location.search).get('src');
+    let active = null;
+    let states = {};
+    let globals;
+    let revision = 0;
+    let inheritCredentials = false;
+    let loadedAddress;
+
+    for (const [key, text, unit] of fields) {
+        for (const form of [defaults, camera]) {
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.id = (form === defaults ? '' : 'camera-') + key;
+            input.min = key === 'prebuffer' ? '0' : String(1 / unit);
+            input.step = 'any';
+            input.required = form === defaults;
+            label.append(text, input);
+            form.insertBefore(label, form.querySelector('.actions'));
+        }
+    }
+
+    function seconds(value) {
+        let n = 0;
+        for (const [,number,unit] of value.matchAll(/([\d.]+)(h|m(?!s)|s|ms|us|µs|ns)/g)) {
+            n += Number(number) * ({h:3600,m:60,s:1,ms:0.001,us:0.000001,'µs':0.000001,ns:1e-9})[unit];
+        }
+        return n;
+    }
+
+    function intervals(prefix) {
+        const data = {};
+        for (const [key, , unit] of fields) {
+            const value = $(prefix + key).value;
+            data[key] = value ? (unit === 60 ? value + 'm' : value + 's') : '';
+        }
+        return data;
+    }
+
+    function message(form, value, error = false) {
+        const output = form.querySelector('output');
+        output.textContent = value;
+        output.classList.toggle('error', error);
+    }
+
+    async function request(path, data) {
+        const response = await fetch('api/' + path, data ? {
+            method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+        } : {cache:'no-store'});
+        if (!response.ok) throw Error(await response.text() || response.statusText);
+        return response.json();
+    }
+
+    function configure(name) {
+        selected = name;
+        active = name;
+        const state = states[name];
+        camera.reset();
+        inheritCredentials = false;
+        $('title').textContent = name;
+        $('mode').value = state.mode;
+        loadedAddress = $('address').value = state.onvif.replace(/^onvif:\/\//, '');
+        for (const [key, , unit] of fields) {
+            const input = $('camera-' + key);
+            input.placeholder = seconds(globals[key]) / unit;
+            input.value = state[key] ? seconds(state[key]) / unit : '';
+        }
+        $('credential-note').textContent = 'Leave credentials blank to keep saved credentials for this address. Stream credentials apply only to the same host.';
+        $('probe-result').textContent = '';
+        message(camera, '');
+        document.querySelector('section').hidden = false;
+    }
+
+    function render(data) {
+        states = data;
+        for (const [name, state] of Object.entries(data)) {
+            let tr = rows.get(name);
+            if (!tr) {
+                tr = document.querySelector('tbody').insertRow();
+                rows.set(name, tr);
+                tr.dataset.id = name;
+                tr.insertCell().textContent = name;
+                tr.insertCell();
+                tr.insertCell();
+                tr.insertCell();
+                const button = document.createElement('button');
+                button.textContent = 'Configure';
+                button.onclick = () => {
+                    configure(name);
+                    camera.scrollIntoView({block:'nearest'});
+                };
+                tr.insertCell().append(button);
+            }
+            tr.cells[1].textContent = modes.get(state.mode);
+            tr.cells[2].textContent = state.onvif_error || state.onvif_state;
+            const detail = document.createElement('small');
+            detail.textContent = [state.file, state.last_motion && 'Last motion ' + new Date(state.last_motion).toLocaleString()].filter(Boolean).join('\n');
+            tr.cells[3].replaceChildren(state.error || state.state, detail);
+        }
+        for (const [name, tr] of rows) {
+            if (!Object.hasOwn(data, name)) {
+                tr.remove();
+                rows.delete(name);
+                if (active === name) {
+                    active = selected = null;
+                    document.querySelector('section').hidden = true;
+                }
+            }
+        }
+        if (!active && rows.has(selected)) configure(selected);
+    }
+
+    async function refresh() {
+        const token = ++revision;
+        const data = await request('record');
+        if (token === revision) render(data);
+    }
+
+    async function poll() {
+        try {
+            if (!globals) {
+                globals = await request('record/config');
+                $('root').value = globals.root;
+                for (const [key, , unit] of fields) $(key).value = seconds(globals[key]) / unit;
+            }
+            await refresh();
+        } catch (e) {
+            message(defaults, e.message, true);
+        } finally {
+            setTimeout(poll, 1500);
+        }
+    }
+
+    $('inherit').onclick = () => {
+        for (const [key] of fields) $('camera-' + key).value = '';
+    };
+    $('reuse').onclick = () => {
+        inheritCredentials = true;
+        $('user').value = $('password').value = '';
+        $('credential-note').textContent = 'Stream credentials will be used on save.';
+    };
+
+    for (const form of [defaults, camera]) {
+        form.onsubmit = async ev => {
+            ev.preventDefault();
+            const name = active;
+            const button = form.querySelector('button[type=submit]');
+            button.disabled = true;
+            message(form, 'Saving…');
+            try {
+                if (form === defaults) {
+                    globals = await request('record/config', {root:$('root').value, ...intervals('')});
+                    for (const [key, , unit] of fields) $('camera-' + key).placeholder = seconds(globals[key]) / unit;
+                } else {
+                    const addr = $('address').value.trim().replace(/^onvif:\/\//, '');
+                    const body = {mode:$('mode').value, ...intervals('camera-')};
+                    if (addr !== loadedAddress) body.onvif = addr ? 'onvif://' + addr : '';
+                    if (inheritCredentials || $('user').value || $('password').value) {
+                        body.username = $('user').value;
+                        body.password = $('password').value;
+                    }
+                    await request('record?src=' + encodeURIComponent(name), body);
+                }
+                await refresh();
+                if (form === camera && name !== active) return;
+                if (form === camera && rows.has(name)) configure(name);
+                message(form, 'Saved');
+            } catch (e) {
+                if (form === defaults || name === active) message(form, e.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        };
+    }
+
+    $('probe').onclick = async () => {
+        const name = active;
+        $('probe-result').textContent = 'Checking…';
+        try {
+            const result = await request('streams?src=' + encodeURIComponent(name) + '&video=all&audio=all&onvif');
+            const media = result.producers.flatMap(p => p.medias || []);
+            if (active === name) $('probe-result').textContent = JSON.stringify({media, onvif:result.onvif}, null, 2);
+        } catch (e) {
+            if (active === name) $('probe-result').textContent = e.message;
+        }
+    };
+    poll();
+</script>
+</body>
+</html>

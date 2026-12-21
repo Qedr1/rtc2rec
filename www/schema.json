@@ -150,6 +150,7 @@
               "rtsp",
               "webrtc",
               "mp4",
+              "record",
               "hls",
               "mjpeg",
               "hass",
@@ -491,6 +492,63 @@
             "ngrok tcp 8555 --authtoken xxx",
             "ngrok start --all --config ngrok.yaml"
           ]
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "root": {
+          "type": "string",
+          "description": "Absolute archive root. One subdirectory per stream."
+        },
+        "segment": {
+          "type": "string",
+          "description": "Full recording segment duration (10m)"
+        },
+        "prebuffer": {
+          "type": "string",
+          "description": "Motion history in RAM (10s)"
+        },
+        "postbuffer": {
+          "type": "string",
+          "description": "Time after last motion event (10s)"
+        },
+        "streams": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "full",
+                  "motion"
+                ]
+              },
+              "onvif": {
+                "type": "string",
+                "examples": [
+                  "onvif://camera.local:8899"
+                ]
+              },
+              "segment": {
+                "type": "string",
+                "description": "Full recording segment duration (10m)"
+              },
+              "prebuffer": {
+                "type": "string",
+                "description": "Motion history in RAM (10s)"
+              },
+              "postbuffer": {
+                "type": "string",
+                "description": "Time after last motion event (10s)"
+              }
+            }
+          }
         }
       }
     },

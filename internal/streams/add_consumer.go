@@ -97,6 +97,9 @@ func (s *Stream) addConsumer(cons core.Consumer, consMedias []*core.Media, isNew
 						log.Info().Err(err).Msg("[streams] can't add track")
 						continue
 					}
+					if watcher, ok := cons.(interface{ WatchVideo(<-chan struct{}) }); ok && prodMedia.Kind == core.KindVideo {
+						watcher.WatchVideo(prod.disconnectedFor(track))
+					}
 					// request keyframe for a new consumer of a running source (if supported by source)
 					if consMedia.Kind == core.KindVideo && prod.started() {
 						track.RequestKeyframe()

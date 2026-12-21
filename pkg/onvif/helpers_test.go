@@ -1,10 +1,13 @@
 package onvif
 
 import (
+	"encoding/xml"
+	"fmt"
 	"html"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestGetStreamUri(t *testing.T) {
@@ -263,5 +266,31 @@ func TestGetPath(t *testing.T) {
 					tt.in, tt.def, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestMotionTopics(t *testing.T) {
+	for _, tt := range []struct {
+		topic, name string
+		want        int
+	}{
+		{"a:RuleEngine/b:CellMotionDetector/Motion", "IsMotion", 3},
+		{"c:VideoSource/MotionAlarm", "State", 3},
+		{"VideoSource/MotionAlarm", "IsMotion", 0},
+		{"Other", "State", 0},
+	} {
+		data := "<Envelope><Body><PullMessagesResponse>"
+		for _, v := range []string{"true", "false", "1", "0", "true", "bad"} {
+			data += fmt.Sprintf(`<x:NotificationMessage><x:Topic>%s</x:Topic><b:Message><tt:Message><tt:Data><tt:SimpleItem Name="%s" Value="%s"/></tt:Data></tt:Message></b:Message></x:NotificationMessage>`, tt.topic, tt.name, v)
+		}
+		var r eventReply
+		if err := xml.Unmarshal([]byte(data+"</PullMessagesResponse></Body></Envelope>"), &r); err != nil {
+			t.Fatal(err)
+		}
+		got := 0
+		r.motion(func(time.Time) { got++ })
+		if got != tt.want {
+			t.Errorf("%s %s: got %d events, want %d", tt.topic, tt.name, got, tt.want)
+		}
 	}
 }

@@ -285,6 +285,7 @@ func exitHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	app.Shutdown()
 	os.Exit(code)
 }
 
@@ -302,7 +303,12 @@ func restartHandler(w http.ResponseWriter, r *http.Request) {
 
 	log.Debug().Msgf("[api] restart %s", path)
 
-	go syscall.Exec(path, os.Args, os.Environ())
+	go func() {
+		app.Shutdown()
+		if err := syscall.Exec(path, os.Args, os.Environ()); err != nil {
+			log.Error().Err(err).Msg("[api] restart failed")
+		}
+	}()
 }
 
 func logHandler(w http.ResponseWriter, r *http.Request) {

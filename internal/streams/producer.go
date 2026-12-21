@@ -35,9 +35,10 @@ type Producer struct {
 	receivers []*core.Receiver
 	senders   []*core.Receiver
 
-	state    state
-	mu       sync.Mutex
-	workerID int
+	state        state
+	mu           sync.Mutex
+	workerID     int
+	disconnected chan struct{}
 
 	// infoMu protects url and conn for readers that must not wait for
 	// Dial or reconnect. Connection writes also hold mu.
@@ -238,6 +239,29 @@ func (p *Producer) start() {
 	go p.worker(p.conn, p.workerID)
 }
 
+// A recorder must finalize its clip before the source resets the RTP clocks.
+// The track check covers reconnects racing consumer attachment.
+func (p *Producer) disconnectedFor(track *core.Receiver) <-chan struct{} {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state == stateReconnect || !slices.Contains(p.receivers, track) {
+		ch := make(chan struct{})
+		close(ch)
+		return ch
+	}
+	if p.disconnected == nil {
+		p.disconnected = make(chan struct{})
+	}
+	return p.disconnected
+}
+
+func (p *Producer) endSession() {
+	if p.disconnected != nil {
+		close(p.disconnected)
+		p.disconnected = nil
+	}
+}
+
 func (p *Producer) worker(conn core.Producer, workerID int) {
 	// TODO: fix reconnect logic https://github.com/AlexxIT/go2rtc/pull/2728
 	started := time.Now()
@@ -249,6 +273,7 @@ func (p *Producer) worker(conn core.Producer, workerID int) {
 		return
 	}
 	p.state = stateReconnect
+	p.endSession()
 	p.mu.Unlock()
 
 	if err != nil {
@@ -417,6 +442,7 @@ func (p *Producer) stopUnusedLocked() {
 		p.setConnection(nil)
 	}
 
+	p.endSession()
 	p.state = stateNone
 	p.receivers = nil
 	p.senders = nil

@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"runtime"
 	"runtime/debug"
+	"sync"
 )
 
 var (
@@ -133,4 +134,22 @@ func readRevisionTime() (revision, vcsTime string) {
 		}
 	}
 	return
+}
+
+// OnShutdown registers cleanup for both signal and API termination.
+var shutdownMu sync.Mutex
+var shutdown []func()
+
+func OnShutdown(fn func()) {
+	shutdownMu.Lock()
+	defer shutdownMu.Unlock()
+	shutdown = append(shutdown, fn)
+}
+func Shutdown() {
+	shutdownMu.Lock()
+	defer shutdownMu.Unlock()
+	for _, fn := range shutdown {
+		fn()
+	}
+	shutdown = nil
 }

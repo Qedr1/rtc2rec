@@ -1,6 +1,7 @@
 package mp4
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"sync"
@@ -15,10 +16,11 @@ import (
 
 type Consumer struct {
 	core.Connection
-	wr    *core.WriteBuffer
-	muxer *Muxer
-	mu    sync.Mutex
-	start bool
+	wr     *core.WriteBuffer
+	muxer  *Muxer
+	mu     sync.Mutex
+	start  bool
+	sample func(byte, *rtp.Packet, bool)
 
 	Rotate int `json:"-"`
 	ScaleX int `json:"-"`
@@ -74,76 +76,58 @@ func NewConsumer(medias []*core.Media) *Consumer {
 	}
 }
 
+// NewSampleConsumer exposes the same depacketized access units as MP4
+// streaming, before a recording decides which file owns each sample.
+// The callback must copy any payload it keeps after returning.
+func NewSampleConsumer(fn func(byte, *rtp.Packet, bool)) *Consumer {
+	c := NewConsumer(ParseQuery(map[string][]string{"mp4": {"all"}}))
+	c.FormatName = "record"
+	c.sample = fn
+	return c
+}
+
 func (c *Consumer) AddTrack(media *core.Media, dst *core.Codec, track *core.Receiver) error {
 	trackID := byte(len(c.Senders))
 
 	codec := track.Codec.Clone()
 	handler := core.NewSender(media, codec)
 
+	handler.Handler = func(packet *rtp.Packet) {
+		key := false
+		switch track.Codec.Name {
+		case core.CodecH264:
+			key = h264.IsKeyframe(packet.Payload)
+		case core.CodecH265:
+			key = h265.IsKeyframe(packet.Payload)
+		}
+		if c.sample != nil {
+			c.sample(trackID, packet, key)
+			return
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if !c.start && !key {
+			return
+		}
+		c.start = true
+		if n, err := c.wr.Write(c.muxer.GetPayload(trackID, packet)); err == nil {
+			c.Send += n
+		}
+	}
 	switch track.Codec.Name {
 	case core.CodecH264:
-		handler.Handler = func(packet *rtp.Packet) {
-			if !c.start {
-				if !h264.IsKeyframe(packet.Payload) {
-					return
-				}
-				c.start = true
-			}
-
-			// important to use Mutex because right fragment order
-			c.mu.Lock()
-			b := c.muxer.GetPayload(trackID, packet)
-			if n, err := c.wr.Write(b); err == nil {
-				c.Send += n
-			}
-			c.mu.Unlock()
-		}
-
 		if track.Codec.IsRTP() {
 			handler.Handler = h264.RTPDepay(track.Codec, handler.Handler)
 		} else {
 			handler.Handler = h264.RepairAVCC(track.Codec, handler.Handler)
 		}
-
 	case core.CodecH265:
-		handler.Handler = func(packet *rtp.Packet) {
-			if !c.start {
-				if !h265.IsKeyframe(packet.Payload) {
-					return
-				}
-				c.start = true
-			}
-
-			// important to use Mutex because right fragment order
-			c.mu.Lock()
-			b := c.muxer.GetPayload(trackID, packet)
-			if n, err := c.wr.Write(b); err == nil {
-				c.Send += n
-			}
-			c.mu.Unlock()
-		}
-
 		if track.Codec.IsRTP() {
 			handler.Handler = h265.RTPDepay(track.Codec, handler.Handler)
 		} else {
 			handler.Handler = h265.RepairAVCC(track.Codec, handler.Handler)
 		}
-
 	default:
-		handler.Handler = func(packet *rtp.Packet) {
-			if !c.start {
-				return
-			}
-
-			// important to use Mutex because right fragment order
-			c.mu.Lock()
-			b := c.muxer.GetPayload(trackID, packet)
-			if n, err := c.wr.Write(b); err == nil {
-				c.Send += n
-			}
-			c.mu.Unlock()
-		}
-
 		src := track.Codec
 		if dst == nil || dst.Name == core.CodecAny || dst.Name == core.CodecAll {
 			dst = src
@@ -193,7 +177,9 @@ func (c *Consumer) AddTrack(media *core.Media, dst *core.Codec, track *core.Rece
 		return errors.New(s)
 	}
 
+	c.mu.Lock()
 	c.muxer.AddTrack(codec)
+	c.mu.Unlock()
 
 	handler.HandleRTP(track)
 	c.Senders = append(c.Senders, handler)
@@ -202,11 +188,13 @@ func (c *Consumer) AddTrack(media *core.Media, dst *core.Codec, track *core.Rece
 }
 
 func (c *Consumer) WriteTo(wr io.Writer) (int64, error) {
+	c.mu.Lock()
 	if len(c.Senders) == 1 && c.Senders[0].Codec.IsAudio() {
 		c.start = true
 	}
 
 	init, err := c.muxer.GetInit()
+	c.mu.Unlock()
 	if err != nil {
 		return 0, err
 	}
@@ -223,4 +211,11 @@ func (c *Consumer) WriteTo(wr io.Writer) (int64, error) {
 	}
 
 	return c.wr.WriteTo(wr)
+}
+
+func (c *Consumer) MarshalJSON() ([]byte, error) {
+	c.mu.Lock()
+	snapshot := c.Connection
+	c.mu.Unlock()
+	return json.Marshal(snapshot)
 }

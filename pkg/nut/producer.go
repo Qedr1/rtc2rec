@@ -1,6 +1,7 @@
 package nut
 
 import (
+	"encoding/json"
 	"io"
 	"strconv"
 	"sync"
@@ -116,7 +117,9 @@ func (c *Producer) Start() error {
 			return err
 		}
 
+		c.mu.Lock()
 		c.Recv += len(frame.Data)
+		c.mu.Unlock()
 
 		// Stream IDs are validated by the demuxer; lookup needs no search.
 		track := &c.tracks[frame.StreamID]
@@ -228,4 +231,11 @@ func (t *track) writeAudio(receiver *core.Receiver, data []byte, ts uint32) erro
 	}
 
 	return nil
+}
+
+func (c *Producer) MarshalJSON() ([]byte, error) {
+	c.mu.Lock()
+	snapshot := c.Connection
+	c.mu.Unlock()
+	return json.Marshal(snapshot)
 }

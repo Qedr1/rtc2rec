@@ -1,10 +1,12 @@
 package streams
 
 import (
+	"context"
 	"errors"
 	"maps"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/AlexxIT/go2rtc/internal/api"
@@ -51,6 +53,22 @@ func Init() {
 	})
 }
 
+// Observer tracks named stream changes outside registry locks. Installation
+// can race requests to the already listening API during module startup.
+type Observer struct {
+	Changed func(string)
+	Probe   func(context.Context, string) any
+}
+
+var observer atomic.Pointer[Observer]
+
+func Observe(o *Observer) { observer.Store(o) }
+func notify(name string) {
+	if o := observer.Load(); o != nil {
+		o.Changed(name)
+	}
+}
+
 func New(name string, sources ...string) (*Stream, error) {
 	for _, source := range sources {
 		if !HasProducer(source) {
@@ -67,6 +85,7 @@ func New(name string, sources ...string) (*Stream, error) {
 	streamsMu.Lock()
 	streams[name] = stream
 	streamsMu.Unlock()
+	notify(name)
 
 	return stream, nil
 }
@@ -76,6 +95,9 @@ func Patch(name string, source string) (*Stream, error) {
 	if update {
 		// Do not hold streamsMu while acquiring stream or producer locks.
 		stream.SetSource(source)
+	}
+	if err == nil {
+		notify(name)
 	}
 	return stream, err
 }
@@ -169,8 +191,9 @@ func Get(name string) *Stream {
 
 func Delete(name string) {
 	streamsMu.Lock()
-	defer streamsMu.Unlock()
 	delete(streams, name)
+	streamsMu.Unlock()
+	notify(name)
 }
 
 func GetAllNames() []string {

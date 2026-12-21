@@ -4,6 +4,7 @@ import (
 	"crypto/sha1"
 	"encoding/base64"
 	"fmt"
+	"html"
 	"net/url"
 	"time"
 
@@ -27,20 +28,25 @@ func NewEnvelope() *Envelope {
 }
 
 func NewEnvelopeWithUser(user *url.Userinfo) *Envelope {
-	if user == nil {
+	return newEnvelope(user, "")
+}
+
+func newEnvelope(user *url.Userinfo, headers string) *Envelope {
+	if user == nil && headers == "" {
 		return NewEnvelope()
 	}
-
-	nonce := core.RandString(16, 36)
-	created := time.Now().UTC().Format(time.RFC3339Nano)
-	pass, _ := user.Password()
-
-	h := sha1.New()
-	h.Write([]byte(nonce + created + pass))
-
 	e := &Envelope{buf: make([]byte, 0, 1024)}
-	e.Append(prefix1)
-	e.Appendf(`<s:Header>
+	e.Append(prefix1, "<s:Header>", headers)
+	if user != nil {
+
+		nonce := core.RandString(16, 36)
+		created := time.Now().UTC().Format(time.RFC3339Nano)
+		pass, _ := user.Password()
+
+		h := sha1.New()
+		h.Write([]byte(nonce + created + pass))
+
+		e.Appendf(`
 	<wsse:Security xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">
 		<wsse:UsernameToken>
 			<wsse:Username>%s</wsse:Username>
@@ -48,13 +54,13 @@ func NewEnvelopeWithUser(user *url.Userinfo) *Envelope {
 			<wsse:Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">%s</wsse:Nonce>
 			<wsu:Created xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">%s</wsu:Created>
 		</wsse:UsernameToken>
-	</wsse:Security>
-</s:Header>`,
-		user.Username(),
-		base64.StdEncoding.EncodeToString(h.Sum(nil)),
-		base64.StdEncoding.EncodeToString([]byte(nonce)),
-		created)
-	e.Append(prefix2)
+	</wsse:Security>`,
+			html.EscapeString(user.Username()),
+			base64.StdEncoding.EncodeToString(h.Sum(nil)),
+			base64.StdEncoding.EncodeToString([]byte(nonce)),
+			created)
+	}
+	e.Append("</s:Header>", prefix2)
 	return e
 }
 

@@ -20,6 +20,22 @@
             width: 100%;
         }
 
+        .scene {
+            overflow: hidden;
+            display: grid;
+            place-content: center;
+            grid-template-columns: repeat(var(--columns), var(--tile-width));
+            grid-auto-rows: var(--tile-height);
+        }
+
+        .scene video-stream {
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .scene video { object-fit: contain; }
+
         .flex {
             flex-wrap: wrap;
             align-content: flex-start;
@@ -44,7 +60,7 @@
         modes.push(modes[0]);
     }
 
-    if (streams.length > 1) {
+    if (streams.length > 1 && params.has('width')) {
         document.body.className = 'flex';
     }
 
@@ -56,9 +72,43 @@
         const video = document.createElement('video-stream');
         video.background = background;
         video.mode = modes[i] || video.mode;
-        video.style.flex = width;
+        if (params.has('width')) video.style.flex = width;
         video.src = new URL('api/ws?src=' + encodeURIComponent(streams[i]), location.href);
         document.body.appendChild(video);
+    }
+
+    if (!params.has('width') && streams.length) {
+        const scene = document.body;
+        scene.className = 'scene';
+        const tiles = Array.from(scene.querySelectorAll('video-stream'));
+        function layout() {
+            const w = scene.clientWidth, h = scene.clientHeight;
+            const source = tiles.map(tile => tile.querySelector('video')).find(v => v && v.videoHeight);
+            const ratio = source ? source.videoWidth / source.videoHeight : 16 / 9;
+            let columns = 1, size = 0, empty = Infinity;
+            for (let c = 1; c <= tiles.length; c++) {
+                const rows = Math.ceil(tiles.length / c);
+                const candidate = Math.min(w / c, h / rows * ratio);
+                const spare = rows * c - tiles.length;
+                if (candidate > size || (candidate === size &&
+                    (spare < empty || (spare === empty && w >= h)))) {
+                    columns = c;
+                    size = candidate;
+                    empty = spare;
+                }
+            }
+            scene.style.setProperty('--columns', columns);
+            scene.style.setProperty('--tile-width', size + 'px');
+            scene.style.setProperty('--tile-height', size / ratio + 'px');
+            tiles.forEach((tile, i) => {
+                tile.style.transform = empty && i >= tiles.length - (columns - empty) ?
+                    'translateX(' + empty * 50 + '%)' : '';
+            });
+        }
+        layout();
+        new ResizeObserver(layout).observe(scene);
+        scene.addEventListener('resize', layout, true);
+        scene.addEventListener('loadedmetadata', layout, true);
     }
 
     document.title = streams.join('/') + ' - go2rtc';
