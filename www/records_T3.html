@@ -12,20 +12,28 @@
         #entries a::before { content:""; display:inline-block; width:19px; height:13px; margin-right:10px;
             border-radius:2px; background:#d89c27; box-shadow:-3px -6px 0 -3px #d89c27 }
         #entries a:hover { background:#e2ecf6 }
-        #entries button { position:relative; padding:0; border:none; background:#13171b; width:min(512px,100%);
+        #entries button { position:relative; padding:0; border:none; background:#13171b; max-width:100%; align-self:flex-start;
             overflow:hidden; color:white; text-align:left }
-        canvas { display:block; width:100%; height:auto }
-        .stamp, .badge, .note { position:absolute; border-radius:4px; background:rgba(0,0,0,.84); padding:7px 10px }
-        .stamp { left:10px; bottom:calc(var(--bar, 0%) + 10px); font:600 16px monospace }
-        .badge { right:10px; top:calc(var(--bar, 0%) + 10px) }
+        canvas { display:block; max-width:100%; height:auto }
+        .stamp, .badge, .note { position:absolute; border-radius:4px; background:rgba(0,0,0,.8); padding:4px 7px; font-size:12px }
+        .stamp { left:6px; bottom:6px; font:600 13px monospace }
+        .badge { right:6px; top:6px }
         .badge::before { content:"●"; color:#ff4d4d; margin-right:7px }
         .note { top:50%; left:50%; transform:translate(-50%,-50%) }
         #entries button:hover { outline:3px solid #3279c3 }
         dialog { width:min(1100px,94vw); padding:0; background:black; color:white; border:none }
         dialog::backdrop { background:rgba(0,0,0,.8) }
-        dialog form { padding:8px; justify-content:space-between }
         dialog video-stream { display:block; height:min(72vh,65vw) }
         dialog video { object-fit:contain }
+        dialog .info { right:54px; align-items:center; min-height:42px; text-shadow:0 1px 3px black }
+        dialog .status { overflow-wrap:anywhere }
+        .overlay { position:absolute; right:12px; display:grid; place-items:center; padding:0; border:0;
+            width:42px; height:42px; border-radius:50%; color:white; background:rgba(0,0,0,.62) }
+        #close { top:12px }
+        #download { bottom:68px }
+        .overlay:hover, .overlay:focus-visible { background:rgba(0,0,0,.88) }
+        .overlay svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2;
+            stroke-linejoin:round; stroke-linecap:round }
         .probe { position:fixed; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden }
     </style>
 </head>
@@ -37,7 +45,12 @@
     <div id="entries"></div>
 </main>
 <dialog>
-    <form method="dialog"><strong></strong><button>Close</button></form>
+    <button id="close" class="overlay" type="button" aria-label="Закрыть" title="Закрыть">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </button>
+    <a id="download" class="overlay" download aria-label="Загрузить" title="Загрузить">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+    </a>
 </dialog>
 <script type="module">
     import './video-stream.js';
@@ -49,8 +62,9 @@
     const entries = document.getElementById('entries');
     const message = document.getElementById('message');
     const dialog = document.querySelector('dialog');
+    const closeButton = document.getElementById('close');
+    const download = document.getElementById('download');
     const player = document.createElement('video-stream');
-    const title = dialog.querySelector('strong');
     document.title = src + ' - records - go2rtc';
 
     function link(parent, text, path) {
@@ -85,11 +99,13 @@
 
     prepare(player);
     dialog.append(player);
+    player.append(closeButton, download);
+    closeButton.onclick = () => dialog.close();
     dialog.addEventListener('close', () => {
         if (!dialog.open) stop(player);
     });
     player.addEventListener('playbackerror', () => {
-        title.textContent = 'Unable to play this recording';
+        player.querySelector('.status').textContent = 'Unable to play this recording';
     });
 
     const waiting = new Set();
@@ -127,10 +143,8 @@
             if (!probe.isConnected) return;
             clearTimeout(timer);
             if (ok && canvas.isConnected) {
-                const scale = 512 / Math.max(video.videoWidth, video.videoHeight);
-                const w = video.videoWidth * scale, h = video.videoHeight * scale;
-                canvas.getContext('2d').drawImage(video, (512 - w) / 2, (512 - h) / 2, w, h);
-                canvas.parentElement.style.setProperty('--bar', (512 - h) / 1024 * 100 + '%');
+                canvas.height = Math.max(1, Math.round(canvas.width * video.videoHeight / video.videoWidth));
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
                 canvas.dataset.ready = 'true';
                 canvas.nextElementSibling.hidden = true;
             } else {
@@ -152,7 +166,7 @@
         const button = document.createElement('button');
         const date = name.slice(0, 10).split('-').reverse().join('.');
         const stamp = date + ' ' + name.slice(11, 19).replace(/-/g, ':');
-        button.innerHTML = '<canvas width="512" height="512"></canvas><span class="note">Loading…</span>' +
+        button.innerHTML = '<canvas width="256" height="144"></canvas><span class="note">Loading…</span>' +
             '<span class="stamp"></span><span class="badge">Recording</span>';
         button.title = name;
         button.querySelector('.stamp').textContent = stamp;
@@ -160,10 +174,14 @@
         canvas.dataset.name = name;
         visible.observe(canvas);
         button.onclick = () => {
-            title.textContent = src + ' / ' + stamp;
+            dialog.setAttribute('aria-label', src + ' / ' + stamp);
             if (player.ws || player.pc) stop(player);
             dialog.showModal();
-            player.src = endpoint(path + '/' + name);
+            const url = endpoint(path + '/' + name);
+            player.src = url;
+            url.searchParams.set('format', 'download');
+            download.href = url.href;
+            download.download = name;
         };
         return button;
     }

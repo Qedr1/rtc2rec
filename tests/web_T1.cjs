@@ -2,6 +2,33 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {lab,until} = require('./lab_T1.cjs');
 
+async function motionDevice(t){
+    const device={allow:true,attempts:0};
+    const server=require('node:http').createServer(async(req,res)=>{
+        let body='';
+        for await(const chunk of req) body+=chunk;
+        const url='http://'+req.headers.host;
+        let reply;
+        if(body.includes('GetCapabilities')){
+            reply='<GetCapabilitiesResponse><Capabilities><Events><XAddr>'+url+'/events</XAddr>'+
+                '<WSPullPointSupport>true</WSPullPointSupport></Events></Capabilities></GetCapabilitiesResponse>';
+        }else if(body.includes('GetEventProperties')){
+            reply='<GetEventPropertiesResponse><TopicSet><VideoSource><MotionAlarm/></VideoSource></TopicSet></GetEventPropertiesResponse>';
+        }else if(body.includes('CreatePullPointSubscription')){
+            device.attempts++;
+            reply=device.allow?'<CreatePullPointSubscriptionResponse><SubscriptionReference><Address>'+url+
+                '/pull</Address></SubscriptionReference></CreatePullPointSubscriptionResponse>':'<Fault/>';
+        }else if(body.includes('PullMessages')) reply='<PullMessagesResponse/>';
+        else reply='<UnsubscribeResponse/>';
+        res.end('<Envelope><Body>'+reply+'</Body></Envelope>');
+    });
+    server.listen(0,'127.0.0.1');
+    await require('node:events').once(server,'listening');
+    t.after(()=>server.close());
+    device.address='onvif://127.0.0.1:'+server.address().port;
+    return device;
+}
+
 test('index: record and viewer checkboxes are independent across refreshes',async t=>{
     const {call,page}=await lab(t);
     const p=await page();
@@ -11,16 +38,42 @@ test('index: record and viewer checkboxes are independent across refreshes',asyn
     const motion=row.getByLabel('Motion detect only');
     await p.locator('#selectall').check();
     assert.equal(await full.isChecked({timeout:3000}),false);
+    assert.ok(await motion.isHidden());
     await full.check();
     await until(async()=> (await call('record?src=a')).state==='recording');
     await p.locator('#selectall').uncheck();
     await p.reload();
     await until(()=>full.isChecked());
+    assert.ok(await motion.isHidden());
+    const device=await motionDevice(t);
+    await call('record?src=a',{onvif:device.address});
+    await until(()=>motion.isVisible());
+    for(let i=0;i<5;i++) assert.equal((await call('record?probe')).a.motion_available,true);
+    assert.equal(device.attempts,1);
     await motion.check();
-    await until(async()=> (await call('record?src=a')).mode==='motion');
+    await until(async()=> (await call('record?src=a')).onvif_state==='connected');
     await until(async()=> !await full.isChecked());
+    await until(()=>motion.isVisible());
     await motion.uncheck();
     await until(async()=> (await call('record?src=a')).mode==='off');
+    await until(()=>motion.isVisible());
+    device.allow=false;
+    const result=await call('streams?src=a&video=all&audio=all&onvif');
+    assert.equal(result.onvif.available,true);
+    assert.equal(result.onvif.subscribed,false);
+    await until(()=>motion.isHidden());
+    assert.ok(await full.isEnabled());
+    device.allow=true;
+    await call('streams?src=a&video=all&audio=all&onvif');
+    await until(()=>motion.isVisible());
+    await call('record?src=a',{onvif:'onvif://127.0.0.1:1'});
+    await until(()=>motion.isHidden());
+    // A saved motion mode must still be stoppable if the subscription fails.
+    await call('record?src=a',{mode:'motion'});
+    await until(async()=> (await call('record?src=a')).onvif_state==='error');
+    await row.getByRole('button',{name:'Stop motion recording'}).click({timeout:5000});
+    await until(async()=> (await call('record?src=a')).mode==='off');
+    assert.ok(await motion.isHidden());
     await p.locator('#selectall').check();
     await p.getByRole('button',{name:'stream',exact:true}).click();
     await p.waitForURL('**/stream.html?*');
@@ -48,6 +101,12 @@ test('record page: edit defaults, override, clear and probe',async t=>{
     await until(async()=> (await call('record?src=a')).effective.prebuffer==='6s');
     await p.locator('#probe').click();
     await p.locator('#probe-result').filter({hasText:/error/i}).waitFor();
+    const option=p.locator('#mode option[value=motion]');
+    assert.ok(await option.evaluate(o=>o.hidden && o.disabled));
+    const device=await motionDevice(t);
+    await p.locator('#address').fill(device.address.slice('onvif://'.length));
+    await p.locator('#camera button[type=submit]').click();
+    await until(()=>option.evaluate(o=>!o.hidden && !o.disabled));
 });
 
 test('live: operate two cameras through Record, view together and restart', {
@@ -78,6 +137,8 @@ test('live: operate two cameras through Record, view together and restart', {
     const full=row('other').getByLabel('Full record');
     const motion=row('camera').getByLabel('Motion detect only');
     const status=name=>call('record?src='+name);
+    await until(()=>motion.isVisible());
+    assert.ok(await row('other').getByLabel('Motion detect only').isHidden());
     await full.check();
     await until(async()=> (await status('other')).state==='recording');
     await motion.check();

@@ -21,7 +21,14 @@ type manager struct {
 	config
 	running  map[string]*worker
 	draining map[string]<-chan struct{}
+	probes   map[string]*motionProbe
+	probing  int
 	closed   bool
+}
+
+type motionProbe struct {
+	checked   time.Time
+	available bool
 }
 
 type status struct {
@@ -35,7 +42,8 @@ type status struct {
 }
 type view struct {
 	Camera
-	Effective Intervals `json:"effective"`
+	Effective       Intervals `json:"effective"`
+	MotionAvailable bool      `json:"motion_available"`
 	status
 }
 
@@ -46,6 +54,7 @@ func Init() {
 	cfg.Record.Intervals = Intervals{Segment: "10m", Pre: "10s", Post: "10s"}
 	app.LoadConfig(&cfg)
 	m := &manager{config: cfg.Record, running: make(map[string]*worker), draining: make(map[string]<-chan struct{})}
+	m.probes = make(map[string]*motionProbe)
 	if m.Streams == nil {
 		m.Streams = make(map[string]Camera)
 	}
@@ -89,6 +98,7 @@ func (m *manager) camera(name string) Camera {
 func (m *manager) changed(name string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	delete(m.probes, name)
 	m.reconcile(name)
 }
 
@@ -154,6 +164,11 @@ func (m *manager) view(name string) view {
 			v.Error = err.Error()
 		}
 	}
+	if c.Mode == "motion" {
+		v.MotionAvailable = v.Connection == "connected"
+	} else if probe := m.probes[name]; probe != nil {
+		v.MotionAvailable = probe.available
+	}
 	return v
 }
 
@@ -204,7 +219,11 @@ func (m *manager) handle(w http.ResponseWriter, r *http.Request) {
 	}
 	if name == "" && r.Method == "GET" {
 		items := make(map[string]view)
+		probe := r.URL.Query().Has("probe")
 		for _, n := range streams.GetAllNames() {
+			if probe {
+				m.checkMotion(n)
+			}
 			items[n] = m.view(n)
 		}
 		api.ResponseJSON(w, items)
@@ -238,6 +257,9 @@ func (m *manager) handle(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "cannot save recording configuration", 500)
 			return
 		}
+		if c.ONVIF != current.ONVIF || c.Mode == "motion" || current.Mode == "motion" {
+			delete(m.probes, name)
+		}
 		m.Streams[name] = c
 		m.reconcile(name)
 	default:
@@ -247,21 +269,63 @@ func (m *manager) handle(w http.ResponseWriter, r *http.Request) {
 	api.ResponseJSON(w, m.view(name))
 }
 
+// Called under m.mu. Bound background discovery across all open pages and
+// use the worker's actual subscription while motion recording is enabled.
+func (m *manager) checkMotion(name string) {
+	if m.camera(name).Mode == "motion" || m.probing >= 4 {
+		return
+	}
+	if p := m.probes[name]; p != nil && (p.checked.IsZero() || time.Since(p.checked) < time.Minute) {
+		return
+	}
+	run := m.newProbe(name)
+	m.probing++
+	go func() {
+		run(context.Background())
+		m.mu.Lock()
+		m.probing--
+		m.mu.Unlock()
+	}()
+}
+
 func (m *manager) probe(ctx context.Context, name string) any {
 	m.mu.Lock()
-	address := m.camera(name).ONVIF
+	run := m.newProbe(name)
 	m.mu.Unlock()
-	var info onvif.EventInfo
-	s := streams.Get(name)
-	if s == nil {
-		return nil
+	return run(ctx)
+}
+
+// Each check owns its result. Replacing the entry invalidates late replies
+// from a previous camera, credentials or probe without blocking the UI.
+func (m *manager) newProbe(name string) func(context.Context) *onvif.EventInfo {
+	address := m.camera(name).ONVIF
+	p := &motionProbe{}
+	if prev := m.probes[name]; prev != nil {
+		p.available = prev.available
 	}
-	sub, err := subscribe(ctx, s.Sources(), address, &info)
+	m.probes[name] = p
+	return func(ctx context.Context) *onvif.EventInfo {
+		s := streams.Get(name)
+		if s == nil {
+			return nil
+		}
+		info := probeEvents(ctx, s.Sources(), address)
+		m.mu.Lock()
+		p.available = info.Subscribed
+		p.checked = time.Now()
+		m.mu.Unlock()
+		return info
+	}
+}
+
+func probeEvents(ctx context.Context, sources []string, address string) *onvif.EventInfo {
+	var info onvif.EventInfo
+	sub, err := subscribe(ctx, sources, address, &info)
 	if err == nil {
 		err = sub.Close()
 	}
 	if err != nil && !errors.Is(err, context.Canceled) {
 		info.Error = creds.SecretString(err.Error())
 	}
-	return info
+	return &info
 }

@@ -2,6 +2,7 @@ package record
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -192,7 +193,8 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 			err = fs.ErrInvalid
 		}
 	}
-	if err != nil || validateName(name) != nil || !calendar(hour) || (format != "" && (format != "hls" || file == "")) {
+	validFormat := format == "" || file != "" && (format == "hls" || format == "download")
+	if err != nil || validateName(name) != nil || !calendar(hour) || !validFormat {
 		http.Error(w, "invalid archive request", 400)
 		return
 	}
@@ -240,10 +242,48 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 	active := func() bool { return m.current(root, name) == file }
 	if format == "hls" {
 		servePlaylist(w, r, f, rec, active)
+	} else if format == "download" {
+		serveDownload(w, r, file, f, rec, active())
 	} else if r.Header.Get("Upgrade") != "" {
 		servePlayback(w, r, rec, active)
 	} else {
 		w.Header().Set("Content-Type", "video/mp4")
 		http.ServeContent(w, r, file, time.Time{}, f)
 	}
+}
+
+func serveDownload(w http.ResponseWriter, r *http.Request, name string, f *os.File, rec *mp4.Recording, active bool) {
+	var content io.ReadSeeker = f
+	if active {
+		// Freeze the upper bound before scanning. A concurrent write may have
+		// published only the beginning of the final moof/mdat pair.
+		info, err := f.Stat()
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		end := int64(len(rec.Init))
+		for end < info.Size() {
+			if r.Context().Err() != nil {
+				return
+			}
+			frame, err := rec.Fragment(end)
+			if errors.Is(err, io.EOF) || frame.Next > info.Size() {
+				break
+			}
+			if err != nil {
+				http.Error(w, "Invalid recording", 422)
+				return
+			}
+			end = frame.Next
+		}
+		if end == int64(len(rec.Init)) {
+			http.Error(w, "Waiting for video", 503)
+			return
+		}
+		content = io.NewSectionReader(f, 0, end)
+	}
+	w.Header().Set("Content-Type", "video/mp4")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	http.ServeContent(w, r, name, time.Time{}, content)
 }

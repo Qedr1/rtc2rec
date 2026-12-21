@@ -12,6 +12,7 @@
             align-items: center;
         }
 
+        #streams label[hidden] {display:none}
         .record-state {font-size: 13px; color: #555; display:block; margin-top: 4px; max-width:32em; overflow-wrap:anywhere}
         .record-state[data-state=recording] {color:#116e39}
         .record-state[data-state=error] {color:#a22222}
@@ -117,16 +118,24 @@
             '<td><label><input class="viewer" type="checkbox"></label></td>' +
             `<td><a href="api/streams?src=${src}"></a> / <a href="api/streams?src=${src}&video=all&audio=all&microphone&onvif">probe</a> / <a href="net.html?src=${src}">net</a></td>` +
             '<td><label><input type="checkbox" value="full">Full record</label>' +
-            '<label><input type="checkbox" value="motion">Motion detect only</label>' +
+            '<label hidden><input type="checkbox" value="motion">Motion detect only</label>' +
+            '<button type="button" hidden>Stop motion recording</button>' +
             `<a class="record-state" href="record_T1.html?src=${src}"></a></td>` +
             '<td>' + templates.map(link => link.replace(/\{name\}/g, () => src)).join(' ') + '</td>';
         tr.querySelector('.viewer').name = name;
         tr.querySelector('label').append(name);
+        tr.querySelector('button').onclick = () => setMode(tr, 'off');
         return tr;
     }
 
     function show(tr, state) {
         const target = tr.querySelector('.record-state');
+        const stop = tr.querySelector('button');
+        if (!pending.has(tr)) {
+            tr.querySelector('input[value=motion]').parentElement.hidden = !state?.motion_available;
+            stop.hidden = state?.mode !== 'motion' || state.motion_available;
+        }
+        stop.disabled = pending.has(tr);
         tr.querySelectorAll('input[value]').forEach(box => {
             box.checked = !!state && state.mode === box.value;
             box.disabled = !state || pending.has(tr);
@@ -141,10 +150,12 @@
         target.title = state.file || '';
     }
 
-    tbody.addEventListener('change', async ev => {
+    tbody.addEventListener('change', ev => {
         if (!ev.target.matches('input[value]')) return;
-        const tr = ev.target.closest('tr');
-        const mode = ev.target.checked ? ev.target.value : 'off';
+        setMode(ev.target.closest('tr'), ev.target.checked ? ev.target.value : 'off');
+    });
+
+    async function setMode(tr, mode) {
         pending.add(tr);
         revision++;
         show(tr, {mode, state:'saving'});
@@ -163,13 +174,13 @@
         } finally {
             revision++;
         }
-    });
+    }
 
     async function reload() {
         const current = ++revision;
         const [streams, records] = await Promise.all([
             fetch('api/streams', {cache:'no-store'}).then(r => r.json()),
-            fetch('api/record', {cache:'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+            fetch('api/record?probe', {cache:'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}))
         ]);
         if (current !== revision) return;
         for (const [name, value] of Object.entries(streams)) {

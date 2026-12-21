@@ -47,7 +47,7 @@
             <label>Mode<select id="mode">
                 <option value="off">Off</option>
                 <option value="full">Full record</option>
-                <option value="motion">Motion detect only</option>
+                <option value="motion" hidden disabled>Motion detect only</option>
             </select></label>
             <div class="wide hint">Blank intervals inherit the defaults shown in each field.</div>
             <div class="wide actions"><button type="button" id="inherit">Use default intervals</button></div>
@@ -129,6 +129,12 @@
         return response.json();
     }
 
+    function updateMotion(state) {
+        const option = $('mode').querySelector('[value=motion]');
+        option.hidden = option.disabled = !state.motion_available;
+        if (option.disabled && $('mode').value === 'motion') $('mode').value = state.mode;
+    }
+
     function configure(name) {
         selected = name;
         active = name;
@@ -137,6 +143,7 @@
         inheritCredentials = false;
         $('title').textContent = name;
         $('mode').value = state.mode;
+        updateMotion(state);
         loadedAddress = $('address').value = state.onvif.replace(/^onvif:\/\//, '');
         for (const [key, , unit] of fields) {
             const input = $('camera-' + key);
@@ -185,12 +192,13 @@
                 }
             }
         }
-        if (!active && rows.has(selected)) configure(selected);
+        if (active) updateMotion(data[active]);
+        else if (rows.has(selected)) configure(selected);
     }
 
     async function refresh() {
         const token = ++revision;
-        const data = await request('record');
+        const data = await request('record?probe');
         if (token === revision) render(data);
     }
 

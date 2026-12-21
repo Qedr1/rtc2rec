@@ -28,10 +28,14 @@ test('only camera/calendar/recording paths can be listed or opened', async t=>{
         assert.ok(!(await r.text()).includes(root));
     }
     await call(list,{},405);
+    await call(list+'&format=download',undefined,400);
+    await call(list+'&path='+hour+'/../'+name+'&format=download',undefined,400);
+    await call(list+'&path='+hour+'/'+name+'&format=download',undefined,404);
     fs.unlinkSync(path.join(dir,name));
     if(process.platform!=='win32'){
         fs.linkSync(path.join(root,'camera.yaml'),path.join(dir,name));
         await call(list+'&path='+hour+'/'+name,undefined,404);
+        await call(list+'&path='+hour+'/'+name+'&format=download',undefined,404);
         assert.deepEqual(await call(list+'&path='+hour),[]);
         fs.unlinkSync(path.join(dir,name));
         require('node:child_process').execFileSync('mkfifo',[path.join(dir,name)]);
@@ -68,11 +72,29 @@ test('recorded MP4 and HLS ranges refer to this clip, including while recording'
         return body.includes('#EXTINF:')&&body;
     });
     assert.doesNotMatch(current,/#EXT-X-ENDLIST/);
+    const snapshot=await get('&format=download');
+    assert.equal(snapshot.headers.get('content-disposition'),'attachment; filename="'+path.basename(file)+'"');
+    const prefix=Buffer.from(await snapshot.arrayBuffer());
+    assert.equal(+snapshot.headers.get('content-length'),prefix.length);
+    let pos=0, last;
+    while(pos<prefix.length){
+        const n=prefix.readUInt32BE(pos);
+        assert.ok(n>=8);
+        last=prefix.toString('ascii',pos+4,pos+8);
+        pos+=n;
+    }
+    assert.equal(pos,prefix.length);
+    assert.equal(last,'mdat');
     const size=fs.statSync(file).size;
     await until(()=>fs.statSync(file).size>size);
     await call('record?src=a',{mode:'off'});
     await until(async()=>!(await list())[0].recording);
     const data=fs.readFileSync(file);
+    assert.ok(prefix.length<data.length && prefix.equals(data.subarray(0,prefix.length)));
+    assert.ok(Buffer.from(await (await get('&format=download')).arrayBuffer()).equals(data));
+    const partial=await get('&format=download',{Range:'bytes=0-63'});
+    assert.equal(partial.status,206);
+    assert.ok(Buffer.from(await partial.arrayBuffer()).equals(data.subarray(0,64)));
     const r=await get('',{Range:'bytes=0-63'});
     assert.equal(r.status,206);
     assert.deepEqual(Buffer.from(await r.arrayBuffer()),data.subarray(0,64));
