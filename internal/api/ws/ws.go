@@ -98,6 +98,11 @@ func initWS(origin string) {
 }
 
 func apiWS(w http.ResponseWriter, r *http.Request) {
+	Serve(w, r, wsHandlers)
+}
+
+// Serve restricts a dedicated endpoint to the supplied message handlers.
+func Serve(w http.ResponseWriter, r *http.Request, handlers map[string]WSHandler) {
 	ws, err := websocket.Upgrade(w, r, wsCheckOrigin)
 	if err != nil {
 		origin := r.Header.Get("Origin")
@@ -131,7 +136,7 @@ func apiWS(w http.ResponseWriter, r *http.Request) {
 
 		log.Trace().Str("type", msg.Type).Msg("[api] ws msg")
 
-		if handler := wsHandlers[msg.Type]; handler != nil {
+		if handler := handlers[msg.Type]; handler != nil {
 			go func() {
 				if err := handler(tr, msg); err != nil {
 					errMsg := creds.SecretString(err.Error())

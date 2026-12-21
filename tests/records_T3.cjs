@@ -1,0 +1,133 @@
+// Browse and playback (read) — node --test tests/records_T3.cjs
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {lab,until}=require('./lab_T1.cjs');
+
+test('only camera/calendar/recording paths can be listed or opened', async t=>{
+    const {call,root,url,config,start,stop}=await lab(t);
+    const list='records?src=a';
+    assert.deepEqual(await call(list),[]);
+    assert.ok(!fs.existsSync(root+'/a'));
+    const hour='2024/02/29/23', name='2024-02-29_23-00-00.mp4';
+    const dir=path.join(root,'a',hour);
+    fs.mkdirSync(dir,{recursive:true});
+    fs.writeFileSync(path.join(root,'a',name),'old');
+    fs.symlinkSync(root,path.join(root,'a','2023'));
+    fs.symlinkSync(path.join(root,'camera.yaml'),path.join(dir,name));
+    fs.writeFileSync(path.join(dir,'2024-02-29_22-00-00.mp4'),'wrong hour');
+    assert.deepEqual(await call(list),[{name:'2024'}]);
+    assert.deepEqual(await call(list+'&path='+hour),[]);
+    for (const query of ['src=missing','src=..','src=a&src=b','src=a&path=2023',
+        ...['..','/etc','2024/02/30','2024/02/29/24','2024%2f..','%252e%252e',
+            '2024%5c..',hour+'/'+name,hour+'/x.mp4',hour+'/2024-02-29_22-00-00.mp4',
+            hour+'/../'+name,name].map(x=>'src=a&path='+x)]) {
+        const r=await fetch(url+'/api/records?'+query,{signal:AbortSignal.timeout(5000)});
+        assert.ok([400,403,404].includes(r.status),query+' '+r.status);
+        assert.ok(!(await r.text()).includes(root));
+    }
+    await call(list,{},405);
+    fs.unlinkSync(path.join(dir,name));
+    if(process.platform!=='win32'){
+        fs.linkSync(path.join(root,'camera.yaml'),path.join(dir,name));
+        await call(list+'&path='+hour+'/'+name,undefined,404);
+        assert.deepEqual(await call(list+'&path='+hour),[]);
+        fs.unlinkSync(path.join(dir,name));
+        require('node:child_process').execFileSync('mkfifo',[path.join(dir,name)]);
+        await call(list+'&path='+hour+'/'+name,undefined,404);
+    }
+    const settings=await call('record/config');
+    await call('record/config',{...settings,root:root+'/a/2023'});
+    await call(list,undefined,404);
+    await call('record/config',{...settings,root:root+'/missing'});
+    assert.deepEqual(await call(list),[]);
+    assert.ok(!fs.existsSync(root+'/missing'));
+    await stop();
+    fs.writeFileSync(config,fs.readFileSync(config,'utf8').replace(/^ +root:.*$/m,''));
+    await start();
+    await call(list,undefined,403);
+});
+
+test('recorded MP4 and HLS ranges refer to this clip, including while recording',async t=>{
+    const {call,files,root,url}=await lab(t);
+    await call('record?src=a',{mode:'full'});
+    const file=await until(()=>files('a').find(f=>fs.statSync(f).size>50000));
+    const key=path.relative(root+'/a',file);
+    const endpoint='records?src=a&path=';
+    const list=()=>call(endpoint+path.dirname(key));
+    assert.deepEqual(await list(),[{name:path.basename(file),recording:true}]);
+    const src=url+'/api/'+endpoint+key;
+    const get=async (suffix='',headers={})=>{
+        const r=await fetch(src+suffix,{headers,signal:AbortSignal.timeout(10000)});
+        assert.ok(r.ok,r.statusText);
+        return r;
+    };
+    const current=await until(async()=>{
+        const body=await (await get('&format=hls')).text();
+        return body.includes('#EXTINF:')&&body;
+    });
+    assert.doesNotMatch(current,/#EXT-X-ENDLIST/);
+    const size=fs.statSync(file).size;
+    await until(()=>fs.statSync(file).size>size);
+    await call('record?src=a',{mode:'off'});
+    await until(async()=>!(await list())[0].recording);
+    const data=fs.readFileSync(file);
+    const r=await get('',{Range:'bytes=0-63'});
+    assert.equal(r.status,206);
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()),data.subarray(0,64));
+    const playlist=await (await get('&format=hls')).text();
+    assert.match(playlist,/#EXT-X-ENDLIST/);
+    assert.ok(playlist.includes(current.slice(current.indexOf('#EXT-X-MAP'))),'published ranges must not move');
+    const ranges=[...playlist.matchAll(/BYTERANGE[:="]+(\d+)@(\d+)/g)];
+    assert.ok(ranges.length>=2);
+    let offset=0;
+    for(const [,size,start] of ranges){
+        assert.equal(+start,offset);
+        offset+=+size;
+    }
+    assert.equal(offset,data.length);
+    assert.ok(Buffer.from(await (await get()).arrayBuffer()).equals(data));
+    const copies=['_100','_99','_01'].map(s=>path.basename(file,'.mp4')+s+'.mp4');
+    for (const name of copies) fs.copyFileSync(file,path.join(path.dirname(file),name));
+    assert.deepEqual((await list()).map(item=>item.name),[...copies,path.basename(file)]);
+});
+
+if (process.env.RECORD_RTSP) test('MSE sends only the requested tracks from an HEVC recording with sound',async t=>{
+    const {call,files,root,url}=await lab(t,true);
+    await call('record?src=camera',{mode:'full'});
+    const file=await until(()=>files('camera').find(f=>fs.statSync(f).size>50000 && fs.readFileSync(f).includes('fLaC')));
+    await until(()=>fs.readFileSync(file).lastIndexOf('tfhd')>50000);
+    await call('record?src=camera',{mode:'off'});
+    const key=path.relative(path.join(root,'camera'),file);
+    const src=url.replace('http:','ws:')+'/api/records?src=camera&path='+key;
+    for(const audio of [false,true]){
+        const codecs='hvc1.1.6.L153.B0'+(audio?',flac':'');
+        const socket=new WebSocket(src);
+        socket.binaryType='arraybuffer';
+        socket.onopen=()=>socket.send(JSON.stringify({type:'mse',value:codecs}));
+        const tracks=new Set();
+        let init=false;
+        try {
+            for await(const [event] of require('node:events').on(socket,'message',{signal:AbortSignal.timeout(10000)})){
+                if(typeof event.data==='string'){
+                    const msg=JSON.parse(event.data);
+                    if(msg.type==='ended') break;
+                    assert.deepEqual(msg,{type:'mse',value:'video/mp4; codecs="'+codecs+'"'});
+                }else{
+                    const box=Buffer.from(event.data);
+                    if(!init){
+                        assert.ok(box.includes('vide'));
+                        assert.equal(box.includes('soun'),audio);
+                        init=true;
+                    }else{
+                        const offset=box.indexOf('tfhd');
+                        assert.ok(offset>0);
+                        tracks.add(box.readUInt32BE(offset+8));
+                    }
+                }
+            }
+        } finally { socket.close(); }
+        assert.deepEqual(tracks,new Set(audio?[1,2]:[1]));
+    }
+});

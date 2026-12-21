@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>records - go2rtc</title>
+    <style>
+        #crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:18px; overflow-wrap:anywhere }
+        #crumbs a, #entries a { color:#185493; padding:10px 0 }
+        #entries { display:flex; flex-wrap:wrap; gap:12px }
+        #entries a { background:#f3f5f7; border:1px solid #d5dce1; border-radius:5px; padding:15px 25px; text-decoration:none }
+        #entries a::before { content:""; display:inline-block; width:19px; height:13px; margin-right:10px;
+            border-radius:2px; background:#d89c27; box-shadow:-3px -6px 0 -3px #d89c27 }
+        #entries a:hover { background:#e2ecf6 }
+        #entries button { position:relative; padding:0; border:none; background:#13171b; width:min(512px,100%);
+            overflow:hidden; color:white; text-align:left }
+        canvas { display:block; width:100%; height:auto }
+        .stamp, .badge, .note { position:absolute; border-radius:4px; background:rgba(0,0,0,.84); padding:7px 10px }
+        .stamp { left:10px; bottom:calc(var(--bar, 0%) + 10px); font:600 16px monospace }
+        .badge { right:10px; top:calc(var(--bar, 0%) + 10px) }
+        .badge::before { content:"●"; color:#ff4d4d; margin-right:7px }
+        .note { top:50%; left:50%; transform:translate(-50%,-50%) }
+        #entries button:hover { outline:3px solid #3279c3 }
+        dialog { width:min(1100px,94vw); padding:0; background:black; color:white; border:none }
+        dialog::backdrop { background:rgba(0,0,0,.8) }
+        dialog form { padding:8px; justify-content:space-between }
+        dialog video-stream { display:block; height:min(72vh,65vw) }
+        dialog video { object-fit:contain }
+        .probe { position:fixed; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden }
+    </style>
+</head>
+<body>
+<script src="main.js"></script>
+<main>
+    <div id="crumbs" aria-label="Archive path"></div>
+    <div role="status" id="message">Loading…</div>
+    <div id="entries"></div>
+</main>
+<dialog>
+    <form method="dialog"><strong></strong><button>Close</button></form>
+</dialog>
+<script type="module">
+    import './video-stream.js';
+
+    const params = new URLSearchParams(location.search);
+    const src = params.get('src') || '';
+    const path = params.get('path') || '';
+    const crumbs = document.getElementById('crumbs');
+    const entries = document.getElementById('entries');
+    const message = document.getElementById('message');
+    const dialog = document.querySelector('dialog');
+    const player = document.createElement('video-stream');
+    const title = dialog.querySelector('strong');
+    document.title = src + ' - records - go2rtc';
+
+    function link(parent, text, path) {
+        const a = document.createElement('a');
+        a.href = '?' + new URLSearchParams({src, path});
+        a.textContent = text;
+        parent.append(a);
+    }
+
+    link(crumbs, src, '');
+    const parts = path ? path.split('/') : [];
+    parts.forEach((part, i) => {
+        crumbs.append('/');
+        link(crumbs, part, parts.slice(0, i + 1).join('/'));
+    });
+
+    function endpoint(path) {
+        return new URL('api/records?' + new URLSearchParams({src, path}), location.href);
+    }
+
+    function prepare(el) {
+        el.background = true;
+        el.playback = true;
+        el.mode = 'webrtc,mse,hls';
+    }
+
+    function stop(el) {
+        el.wsURL = '';
+        el.ondisconnect();
+        el.video.load();
+    }
+
+    prepare(player);
+    dialog.append(player);
+    dialog.addEventListener('close', () => {
+        if (!dialog.open) stop(player);
+    });
+    player.addEventListener('playbackerror', () => {
+        title.textContent = 'Unable to play this recording';
+    });
+
+    const waiting = new Set();
+    let running = 0;
+    const visible = new IntersectionObserver(items => {
+        for (const item of items) {
+            if (item.isIntersecting) waiting.add(item.target);
+            else waiting.delete(item.target);
+        }
+        next();
+    });
+
+    function next() {
+        while (running < 2 && waiting.size) {
+            const canvas = waiting.values().next().value;
+            waiting.delete(canvas);
+            visible.unobserve(canvas);
+            if (!canvas.isConnected) continue;
+            running++;
+            preview(canvas);
+        }
+    }
+
+    function preview(canvas) {
+        const probe = document.createElement('video-stream');
+        prepare(probe);
+        probe.media = 'video';
+        probe.className = 'probe';
+        probe.setAttribute('inert', '');
+        document.body.append(probe);
+        const video = probe.video;
+        video.muted = true;
+        const timer = setTimeout(() => finish(false), 12000);
+        function finish(ok) {
+            if (!probe.isConnected) return;
+            clearTimeout(timer);
+            if (ok && canvas.isConnected) {
+                const scale = 512 / Math.max(video.videoWidth, video.videoHeight);
+                const w = video.videoWidth * scale, h = video.videoHeight * scale;
+                canvas.getContext('2d').drawImage(video, (512 - w) / 2, (512 - h) / 2, w, h);
+                canvas.parentElement.style.setProperty('--bar', (512 - h) / 1024 * 100 + '%');
+                canvas.dataset.ready = 'true';
+                canvas.nextElementSibling.hidden = true;
+            } else {
+                canvas.nextElementSibling.textContent = 'Preview unavailable';
+            }
+            stop(probe);
+            probe.remove();
+            running--;
+            next();
+        }
+        video.addEventListener('loadeddata', () => {
+            if (video.videoWidth) finish(true);
+        });
+        probe.addEventListener('playbackerror', () => finish(false));
+        probe.src = endpoint(path + '/' + canvas.dataset.name);
+    }
+
+    function tile(name) {
+        const button = document.createElement('button');
+        const date = name.slice(0, 10).split('-').reverse().join('.');
+        const stamp = date + ' ' + name.slice(11, 19).replace(/-/g, ':');
+        button.innerHTML = '<canvas width="512" height="512"></canvas><span class="note">Loading…</span>' +
+            '<span class="stamp"></span><span class="badge">Recording</span>';
+        button.title = name;
+        button.querySelector('.stamp').textContent = stamp;
+        const canvas = button.firstChild;
+        canvas.dataset.name = name;
+        visible.observe(canvas);
+        button.onclick = () => {
+            title.textContent = src + ' / ' + stamp;
+            if (player.ws || player.pc) stop(player);
+            dialog.showModal();
+            player.src = endpoint(path + '/' + name);
+        };
+        return button;
+    }
+
+    const tiles = new Map();
+    async function refresh() {
+        try {
+            const response = await fetch(endpoint(path), {signal:AbortSignal.timeout(10000)});
+            if (!response.ok) throw Error(response.status === 403 ? 'Archive not configured' : 'Archive unavailable');
+            const items = await response.json();
+            message.textContent = items.length ? '' : 'No recordings';
+            if (parts.length !== 4) {
+                entries.replaceChildren();
+                for (const item of items) link(entries, item.name, path ? path + '/' + item.name : item.name);
+                return;
+            }
+            let before = entries.firstChild;
+            const keep = new Set();
+            for (const item of items) {
+                const button = tiles.get(item.name) || tile(item.name);
+                tiles.set(item.name, button);
+                keep.add(item.name);
+                button.querySelector('.badge').hidden = !item.recording;
+                if (button !== before) entries.insertBefore(button, before);
+                before = button.nextSibling;
+            }
+            for (const [name, button] of tiles) {
+                if (keep.has(name)) continue;
+                visible.unobserve(button.firstChild);
+                button.remove();
+                tiles.delete(name);
+            }
+        } catch (e) {
+            for (const button of tiles.values()) visible.unobserve(button.firstChild);
+            tiles.clear();
+            entries.replaceChildren();
+            message.textContent = e.message;
+        }
+        setTimeout(refresh, 2000);
+    }
+    refresh();
+</script>
+</body>
+</html>

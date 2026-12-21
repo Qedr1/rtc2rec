@@ -61,9 +61,16 @@ func (d Defaults) validate() error {
 	return nil
 }
 
-func (c Camera) validate(name string, d Defaults) error {
+func validateName(name string) error {
 	if !filepath.IsLocal(name) || name == "." || name != filepath.Base(name) || strings.ContainsAny(name, "/\\\x00") {
 		return errors.New("unsafe stream name")
+	}
+	return nil
+}
+
+func (c Camera) validate(name string, d Defaults) error {
+	if err := validateName(name); err != nil {
+		return err
 	}
 	switch c.Mode {
 	case "off":

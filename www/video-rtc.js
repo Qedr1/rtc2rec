@@ -424,6 +424,12 @@ export class VideoRTC extends HTMLElement {
             pc.close();
         }
 
+        if (this.playback) {
+            this.ondisconnect();
+            this.dispatchEvent(new Event('playbackerror'));
+            return false;
+        }
+
         // CONNECTING, OPEN => CONNECTING
         this.wsState = WebSocket.CONNECTING;
         this.ws = null;
@@ -448,6 +454,7 @@ export class VideoRTC extends HTMLElement {
             ws.close();
         };
         const mse = new VideoMSE(this.video, {
+            playback: this.playback,
             isActive: active,
             isCurrent: handler => this.ondata === handler,
             onOpen: () => this.send({type: 'mse', value: this.codecs(VideoMSE.isTypeSupported)}),
@@ -458,6 +465,10 @@ export class VideoRTC extends HTMLElement {
         this.mseCodecs = '';
 
         this.onmessage['mse'] = msg => {
+            if (this.playback && msg.type === 'ended' && msg.value === 'mse' && active()) {
+                mse.finish();
+                return;
+            }
             // The server replies with the negotiated MP4 MIME type and codecs.
             if (msg.type !== 'mse' || !active() || !mse.isOpen) return;
 
@@ -586,7 +597,8 @@ export class VideoRTC extends HTMLElement {
 
             if (this.mseCodecs.includes('hvc1.')) msePriority += 0x230;
             if (this.mseCodecs.includes('avc1.')) msePriority += 0x210;
-            if (this.mseCodecs.includes('mp4a.')) msePriority += 0x101;
+            if (this.mseCodecs.includes('mp4a.') ||
+                (this.playback && /flac|opus/i.test(this.mseCodecs))) msePriority += 0x101;
 
             if (rtcPriority >= msePriority) {
                 this.video.playbackRate = 1;
@@ -595,12 +607,18 @@ export class VideoRTC extends HTMLElement {
 
                 this.pcState = WebSocket.OPEN;
 
-                this.wsState = WebSocket.CLOSED;
-                if (this.ws) {
-                    this.ws.close();
-                    this.ws = null;
+                if (this.playback) {
+                    this.ondata = null;
+                    this.send({type: 'select', value: 'rtc'});
+                } else {
+                    this.wsState = WebSocket.CLOSED;
+                    if (this.ws) {
+                        this.ws.close();
+                        this.ws = null;
+                    }
                 }
             } else {
+                if (this.playback) this.send({type: 'select', value: 'mse'});
                 this.pcState = WebSocket.CLOSED;
                 if (this.pc) {
                     this.pc.getSenders().forEach(sender => {
@@ -625,6 +643,14 @@ export class VideoRTC extends HTMLElement {
     }
 
     onhls() {
+        if (this.playback) {
+            const url = new URL(this.wsURL);
+            url.protocol = location.protocol;
+            url.searchParams.set('format', 'hls');
+            this.video.src = url.href;
+            this.play();
+            return;
+        }
         this.onmessage['hls'] = msg => {
             if (msg.type !== 'hls') return;
 
@@ -697,10 +723,12 @@ class VideoMSE {
      * @param {(handler: (data: ArrayBuffer) => void) => boolean} callbacks.isCurrent
      * @param {() => void} callbacks.onOpen
      * @param {(error: unknown) => void} callbacks.onError
+     * @param {boolean} [callbacks.playback]
      * @param {number} [callbacks.maxPendingBytes=8388608]
      */
-    constructor(video, {isActive, isCurrent, onOpen, onError, maxPendingBytes = 8 * 1024 * 1024}) {
+    constructor(video, {isActive, isCurrent, onOpen, onError, playback, maxPendingBytes = 8 * 1024 * 1024}) {
         this.video = video;
+        this.playback = playback;
         this.isActive = isActive;
         this.isCurrent = isCurrent;
         this.onError = onError;
@@ -761,7 +789,7 @@ class VideoMSE {
         this.sourceBuffer = sb;
 
         // Safari's native controls show a live label for an unbounded stream.
-        if (this.webkit) this.mediaSource.duration = Infinity;
+        if (this.webkit && !this.playback) this.mediaSource.duration = Infinity;
 
         // Asynchronous parser errors also require a fresh MSE session.
         sb.addEventListener('error', () => {
@@ -785,7 +813,11 @@ class VideoMSE {
                     return;
                 }
 
-                this.updatePlayback();
+                if (this.ended && !this.pending.length) {
+                    this.finish();
+                    return;
+                }
+                if (!this.playback) this.updatePlayback();
 
                 if (sb.updating || !this.pending.length) return;
 
@@ -860,6 +892,12 @@ class VideoMSE {
             sb.remove(0, cutoff);
             this.retry = data;
         }
+    }
+
+    finish() {
+        this.ended = true;
+        if (this.isOpen && this.sourceBuffer && !this.sourceBuffer.updating && !this.pending.length &&
+            this.isCurrent(this.appendBuffer)) this.mediaSource.endOfStream();
     }
 
     updatePlayback() {

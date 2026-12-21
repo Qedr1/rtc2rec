@@ -110,6 +110,9 @@ test('live: operate two cameras through Record, view together and restart', {
     await until(async()=> (await status('other')).state==='off' && (await status('camera')).state==='off');
     const sizes=()=>['other','camera'].flatMap(n=>files(n,dir).map(f=>fs.statSync(f).size));
     const before=sizes();
-    await p.waitForTimeout(2100);
+    await until(async()=>{
+        const streams=await call('streams');
+        return ['other','camera'].every(n=>!streams[n].consumers?.length);
+    });
     assert.deepEqual(sizes(),before);
 });

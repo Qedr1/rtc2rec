@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net"
 	"strings"
+	"sync/atomic"
 
 	"github.com/AlexxIT/go2rtc/internal/api"
 	"github.com/AlexxIT/go2rtc/internal/api/ws"
@@ -131,6 +132,24 @@ func asyncHandler(tr *ws.Transport, msg *ws.Message) (err error) {
 		log.Debug().Str("src", name).Msg("[webrtc] new producer")
 	}
 
+	return handleOffer(tr, msg, stream, mode, nil)
+}
+
+// PlaybackHandlers binds signaling to a private, receive-only playback session.
+func PlaybackHandlers(stream *streams.Stream, ready func(*ws.Transport)) map[string]ws.WSHandler {
+	var offered atomic.Bool
+	return map[string]ws.WSHandler{
+		"webrtc/candidate": candidateHandler,
+		"webrtc/offer": func(tr *ws.Transport, msg *ws.Message) error {
+			if PeerConnection == nil || !offered.CompareAndSwap(false, true) {
+				return errors.New("unavailable")
+			}
+			return handleOffer(tr, msg, stream, core.ModePassiveConsumer, ready)
+		},
+	}
+}
+
+func handleOffer(tr *ws.Transport, msg *ws.Message, stream *streams.Stream, mode core.Mode, ready func(*ws.Transport)) (err error) {
 	if stream == nil {
 		return errors.New(api.StreamNotFound)
 	}
@@ -183,6 +202,9 @@ func asyncHandler(tr *ws.Transport, msg *ws.Message) (err error) {
 	conn.Listen(func(msg any) {
 		switch msg := msg.(type) {
 		case pion.PeerConnectionState:
+			if msg == pion.PeerConnectionStateConnected && ready != nil {
+				ready(tr)
+			}
 			if msg != pion.PeerConnectionStateClosed {
 				return
 			}
@@ -207,6 +229,13 @@ func asyncHandler(tr *ws.Transport, msg *ws.Message) (err error) {
 
 	log.Trace().Msgf("[webrtc] offer:\n%s", offer.SDP)
 
+	if ready != nil {
+		defer func() {
+			if err != nil {
+				_ = conn.Close()
+			}
+		}()
+	}
 	// 1. SetOffer, so we can get remote client codecs
 	if err = conn.SetOffer(offer.SDP); err != nil {
 		log.Warn().Err(err).Caller().Send()
@@ -244,6 +273,9 @@ func asyncHandler(tr *ws.Transport, msg *ws.Message) (err error) {
 	sendAnswer.Done(nil)
 
 	asyncCandidates(tr, conn)
+	if ready != nil {
+		tr.OnClose(func() { _ = conn.Close() })
+	}
 
 	return nil
 }

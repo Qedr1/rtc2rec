@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/AlexxIT/go2rtc/pkg/core"
@@ -110,32 +109,19 @@ func (a *archive) open(root, name string, stamp time.Time, codecs []*core.Codec,
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(root, 0750); err != nil {
-		return err
-	}
-	dir, err := os.OpenRoot(root)
+	stamp = stamp.Local()
+	dir, err := archiveDir(root, name, stamp.Format(hourLayout), true)
 	if err != nil {
 		return err
 	}
 	defer dir.Close()
-	if err = dir.Mkdir(name, 0750); err != nil && !os.IsExist(err) {
-		return err
-	}
-	info, err := dir.Lstat(name)
-	if err != nil {
-		return err
-	}
-	if !info.IsDir() {
-		return errors.New("archive location is not a directory")
-	}
-	base := stamp.Local().Format("2006-01-02_15-04-05")
+	base := stamp.Format(stampLayout)
 	for n := 0; n < 1000; n++ {
 		file := base + ".mp4"
 		if n > 0 {
 			file = fmt.Sprintf("%s_%02d.mp4", base, n)
 		}
-		path := filepath.Join(name, file)
-		f, e := dir.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0640)
+		f, e := dir.OpenFile(file, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0640)
 		if os.IsExist(e) {
 			continue
 		}
@@ -143,7 +129,7 @@ func (a *archive) open(root, name string, stamp time.Time, codecs []*core.Codec,
 			return e
 		}
 		if _, e = f.Write(header); e != nil {
-			return errors.Join(e, f.Close(), dir.Remove(path))
+			return errors.Join(e, f.Close(), dir.Remove(file))
 		}
 		*a = archive{file: f, mux: mux, start: first.at}
 		return nil

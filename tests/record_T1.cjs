@@ -25,13 +25,15 @@ test('record/config: validate, persist, inherit, reset and restart', async t=>{
 });
 
 test('record/full: independent decodable AVC and HEVC segments without viewers',async t=>{
-    const {call,files}=await lab(t);
+    const {call,files,root}=await lab(t);
     for (const name of ['a','b']) await call('record?src='+name,{mode:'full',segment:'2s'});
     await until(()=>files('a').length>=3 && files('b').length>=3,30000);
     for (const name of ['a','b']) {
         await call('record?src='+name,{mode:'off'});
         assert.equal((await call('record?src='+name)).state,'off');
         for (const file of files(name).slice(0,2)) {
+            const stamp=require('node:path').basename(file);
+            assert.equal(file,require('node:path').join(root,name,...stamp.slice(0,13).split(/[-_]/),stamp));
             const video=inspect(file,name==='a'?'h264':'hevc',false);
             assert.equal(video.width,320);
             assert.equal(video.height,180);
@@ -41,13 +43,14 @@ test('record/full: independent decodable AVC and HEVC segments without viewers',
 });
 
 test('record/motion: no fallback to full on lost events, media probe still works',async t=>{
-    const {call,files}=await lab(t);
+    const {call,files,root}=await lab(t);
     await call('record?src=a',{mode:'motion'});
     await until(async()=> (await call('record?src=a')).onvif_state==='error');
     const probe=await call('streams?src=a&video=all&audio=all&onvif');
     assert.ok(probe.producers.length);
     assert.ok(probe.onvif.error);
     assert.equal(files('a').length,0);
+    assert.ok(!fs.existsSync(root+'/a'));
     await call('record?src=a',{mode:'off'});
 });
 
@@ -122,7 +125,9 @@ test('record: preserve existing files and refuse a redirected camera directory',
     for (let i=-1;i<=30;i++) {
         const d=new Date(Date.now()+i*1000);
         const stamp=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T','_').replaceAll(':','-');
-        const file=path.join(root,'a',stamp+'.mp4');
+        const hour=path.join(root,'a',...stamp.slice(0,13).split(/[-_]/));
+        fs.mkdirSync(hour,{recursive:true});
+        const file=path.join(hour,stamp+'.mp4');
         fs.writeFileSync(file,'keep');
         reserved.push(file);
     }

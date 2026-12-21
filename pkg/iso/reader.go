@@ -160,7 +160,7 @@ func decodeAtomData(name string, data []byte, depth int) (any, error) {
 			return &AtomVideo{Name: name, Config: conf.Data}, nil
 		}
 
-	case "mp4a":
+	case "mp4a", "fLaC", "Opus":
 		atom := &AtomAudio{Name: name}
 
 		rd := bits.NewReader(data)
@@ -179,7 +179,7 @@ func decodeAtomData(name string, data []byte, depth int) (any, error) {
 			return nil, err
 		}
 
-		if conf, ok := atom2.(*Atom); ok {
+		if conf, ok := atom2.(*Atom); ok && name == "mp4a" {
 			_, b, _ := bytes.Cut(conf.Data, []byte{5, 0x80, 0x80, 0x80})
 			if n := len(b); n > 0 && n > 1+int(b[0]) {
 				atom.Config = b[1 : 1+b[0]]

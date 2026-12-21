@@ -72,9 +72,15 @@ class VideoStream extends VideoRTC {
         console.debug('stream.onopen');
         const result = super.onopen();
 
+        if (this.playback && result.includes('hls')) this.divMode = 'HLS';
         this.onmessage['stream'] = msg => {
             console.debug('stream.onmessge', msg);
             switch (msg.type) {
+                case 'ended':
+                    if (this.playback && msg.value === 'rtc' && this.pcState === WebSocket.OPEN) {
+                        this.querySelector('.status').textContent = 'Ended';
+                    }
+                    break;
                 case 'error':
                     this.divError = msg.value;
                     break;

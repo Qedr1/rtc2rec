@@ -54,6 +54,7 @@ func Init() {
 	for name := range m.Streams {
 		m.changed(name)
 	}
+	api.HandleFunc("api/records", m.records)
 	api.HandleFunc("api/record", m.handle)
 	api.HandleFunc("api/record/config", m.settings)
 }

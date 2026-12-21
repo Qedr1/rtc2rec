@@ -4,6 +4,7 @@ import (
 	"github.com/AlexxIT/go2rtc/pkg/aac"
 	"github.com/AlexxIT/go2rtc/pkg/core"
 	"github.com/AlexxIT/go2rtc/pkg/h264"
+	"github.com/AlexxIT/go2rtc/pkg/h265"
 	"github.com/AlexxIT/go2rtc/pkg/iso"
 	"github.com/pion/rtp"
 )
@@ -33,13 +34,25 @@ func (d *Demuxer) Probe(init []byte) (medias []*core.Media) {
 			timeScale = atom.TimeScale
 		case *iso.AtomVideo:
 			switch atom.Name {
+			case "hev1":
+				codec = h265.ConfigToCodec(atom.Config)
 			case "avc1":
 				codec = h264.ConfigToCodec(atom.Config)
 			}
 		case *iso.AtomAudio:
 			switch atom.Name {
 			case "mp4a":
-				codec = aac.ConfigToCodec(atom.Config)
+				if len(atom.Config) > 0 {
+					codec = aac.ConfigToCodec(atom.Config)
+				} else {
+					codec = &core.Codec{Name: core.CodecMP3, ClockRate: timeScale, Channels: byte(atom.Channels), PayloadType: core.PayloadTypeRAW}
+				}
+			case "Opus", "fLaC":
+				name := core.CodecOpus
+				if atom.Name == "fLaC" {
+					name = core.CodecFLAC
+				}
+				codec = &core.Codec{Name: name, ClockRate: timeScale, Channels: byte(atom.Channels), PayloadType: core.PayloadTypeRAW}
 			}
 		}
 

@@ -75,8 +75,8 @@ async function lab(t, live = false, relay = false) {
         return browser.newPage({baseURL:url});
     };
     const files = (name,dir=root) => fs.existsSync(path.join(dir,name)) ?
-        fs.readdirSync(path.join(dir,name)).filter(n=>n.endsWith('.mp4')).sort().map(n=>path.join(dir,name,n)) : [];
-    return {root,config,call,start,stop,page,files,rtsp};
+        fs.readdirSync(path.join(dir,name),{recursive:true}).filter(n=>n.endsWith('.mp4')).sort().map(n=>path.join(dir,name,n)) : [];
+    return {root,url,config,call,start,stop,page,files,rtsp};
 }
 
 function inspect(file,codec,sound) {
