@@ -16,6 +16,7 @@ type Muxer struct {
 	dts    []uint64
 	pts    []uint32
 	codecs []*core.Codec
+	header iso.Movie
 }
 
 func (m *Muxer) AddTrack(codec *core.Codec) {
@@ -121,26 +122,53 @@ func (m *Muxer) Reset() {
 	}
 }
 
+// Sample owns a copy of the encoded payload with space for its fragment header.
+type Sample struct {
+	timestamp uint32
+	cts       uint32
+	buf       []byte
+}
+
+func NewSample(packet *rtp.Packet) Sample {
+	// The MPEG-TS demuxer passes the composition offset in ExtensionProfile.
+	cts := uint32(packet.ExtensionProfile)
+	n := iso.FragmentHeaderSize(cts)
+	buf := make([]byte, n+len(packet.Payload))
+	copy(buf[n:], packet.Payload)
+	return Sample{timestamp: packet.Timestamp, cts: cts, buf: buf}
+}
+
+func (s Sample) Payload() []byte {
+	return s.buf[iso.FragmentHeaderSize(s.cts):]
+}
+
 func (m *Muxer) GetPayload(trackID byte, packet *rtp.Packet) []byte {
+	return m.MuxSample(trackID, NewSample(packet))
+}
+
+// MuxSample returns the sample's own buffer. Finish writing it before
+// muxing the same sample again, which replaces its header for the new clip.
+func (m *Muxer) MuxSample(trackID byte, s Sample) []byte {
 	codec := m.codecs[trackID]
+	payload := s.Payload()
 
 	m.index++
 
-	delta := packet.Timestamp - m.pts[trackID]
-	m.pts[trackID] = packet.Timestamp
+	delta := s.timestamp - m.pts[trackID]
+	m.pts[trackID] = s.timestamp
 
 	var duration uint32
 	var flags uint32 // flags important for Apple Finder video preview
 
 	switch codec.Name {
 	case core.CodecH264:
-		if h264.IsKeyframe(packet.Payload) {
+		if h264.IsKeyframe(payload) {
 			flags = iso.SampleVideoIFrame
 		} else {
 			flags = iso.SampleVideoNonIFrame
 		}
 	case core.CodecH265:
-		if h265.IsKeyframe(packet.Payload) {
+		if h265.IsKeyframe(payload) {
 			flags = iso.SampleVideoIFrame
 		} else {
 			flags = iso.SampleVideoNonIFrame
@@ -149,7 +177,7 @@ func (m *Muxer) GetPayload(trackID byte, packet *rtp.Packet) []byte {
 		duration = 1024         // important for Apple Finder and QuickTime
 		flags = iso.SampleAudio // not important?
 	case core.CodecFLAC:
-		duration = flac.FrameSamples(packet.Payload)
+		duration = flac.FrameSamples(payload)
 		flags = iso.SampleAudio
 	default:
 		flags = iso.SampleAudio // important for FLAC on Android Telegram
@@ -164,18 +192,7 @@ func (m *Muxer) GetPayload(trackID byte, packet *rtp.Packet) []byte {
 		}
 	}
 
-	size := len(packet.Payload)
-
-	mv := iso.NewMovie(1024 + size)
-	mv.WriteMovieFragment(
-		// ExtensionProfile - wrong place for CTS (supported by mpegts.Demuxer)
-		m.index, uint32(trackID+1), duration, uint32(size), flags, m.dts[trackID], uint32(packet.ExtensionProfile),
-	)
-	mv.WriteData(packet.Payload)
-
-	//log.Printf("[MP4] idx:%3d trk:%d dts:%6d cts:%4d dur:%5d time:%10d len:%5d", m.index, trackID+1, m.dts[trackID], packet.SSRC, duration, packet.Timestamp, len(packet.Payload))
-
+	m.header.PutFragmentHeader(s.buf, m.index, uint32(trackID+1), duration, flags, m.dts[trackID], s.cts)
 	m.dts[trackID] += uint64(duration)
-
-	return mv.Bytes()
+	return s.buf
 }

@@ -276,7 +276,32 @@ const (
 	TrunSampleCTS        = 0x0000800
 )
 
+// FragmentHeaderSize includes the one-sample moof and the mdat header.
+func FragmentHeaderSize(cts uint32) int {
+	const base = 100 + 8
+	if cts != 0 {
+		return base + 4
+	}
+	return base
+}
+
+// PutFragmentHeader fills the reserved prefix of a buffer ending in sample data.
+func (m *Movie) PutFragmentHeader(buf []byte, seq, tid, duration, flags uint32, dts uint64, cts uint32) {
+	n := FragmentHeaderSize(cts)
+	size := uint32(len(buf) - n)
+	// Reuse the atom stack without retaining the sample or overwriting its payload.
+	prev := m.b
+	m.b = buf[:0:n]
+	m.WriteMovieFragment(seq, tid, duration, size, flags, dts, cts)
+	m.writeDataHeader(size)
+	if len(m.b) != n {
+		panic("iso: unexpected fragment header size")
+	}
+	m.b = prev
+}
+
 func (m *Movie) WriteMovieFragment(seq, tid, duration, size, flags uint32, dts uint64, cts uint32) {
+	offset := len(m.b) + FragmentHeaderSize(cts)
 	m.StartAtom(Moof)
 
 	m.StartAtom(MoofMfhd)
@@ -310,18 +335,14 @@ func (m *Movie) WriteMovieFragment(seq, tid, duration, size, flags uint32, dts u
 	m.StartAtom(MoofTrafTrun)
 	m.Skip(1) // version
 
-	if cts == 0 {
-		m.WriteUint24(TrunDataOffset) // flags
-		m.WriteUint32(1)              // sample count
-
-		// data offset: current pos + uint32 len + MDAT header len
-		m.WriteUint32(uint32(len(m.b)) + 4 + 8)
-	} else {
-		m.WriteUint24(TrunDataOffset | TrunSampleCTS)
-		m.WriteUint32(1)
-
-		// data offset: current pos + uint32 len + CTS + MDAT header len
-		m.WriteUint32(uint32(len(m.b)) + 4 + 4 + 8)
+	trunFlags := uint32(TrunDataOffset)
+	if cts != 0 {
+		trunFlags |= TrunSampleCTS
+	}
+	m.WriteUint24(trunFlags)
+	m.WriteUint32(1) // sample count
+	m.WriteUint32(uint32(offset))
+	if cts != 0 {
 		m.WriteUint32(cts)
 	}
 
@@ -332,8 +353,12 @@ func (m *Movie) WriteMovieFragment(seq, tid, duration, size, flags uint32, dts u
 	m.EndAtom() // MOOF
 }
 
+func (m *Movie) writeDataHeader(size uint32) {
+	m.WriteUint32(8 + size)
+	m.WriteString(Mdat)
+}
+
 func (m *Movie) WriteData(b []byte) {
-	m.StartAtom(Mdat)
+	m.writeDataHeader(uint32(len(b)))
 	m.Write(b)
-	m.EndAtom()
 }

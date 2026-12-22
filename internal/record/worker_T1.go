@@ -153,10 +153,7 @@ func (w *worker) capture(parent context.Context, ticks <-chan time.Time) (err er
 	ctx, cancel := context.WithCancel(parent)
 	frames := make(chan sample, 128)
 	consumer := &input{Consumer: mp4.NewSampleConsumer(func(id byte, p *rtp.Packet, key bool) {
-		f := sample{track: id, at: time.Now(), key: key}
-		f.packet.Timestamp = p.Timestamp
-		f.packet.ExtensionProfile = p.ExtensionProfile
-		f.packet.Payload = append([]byte(nil), p.Payload...)
+		f := sample{track: id, at: time.Now(), key: key, data: mp4.NewSample(p)}
 		select {
 		case frames <- f:
 		case <-ctx.Done():

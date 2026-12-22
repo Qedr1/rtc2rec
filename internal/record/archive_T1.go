@@ -10,14 +10,13 @@ import (
 	"github.com/AlexxIT/go2rtc/pkg/h264"
 	"github.com/AlexxIT/go2rtc/pkg/h265"
 	"github.com/AlexxIT/go2rtc/pkg/mp4"
-	"github.com/pion/rtp"
 )
 
 type sample struct {
-	at     time.Time
-	track  byte
-	key    bool
-	packet rtp.Packet
+	at    time.Time
+	track byte
+	key   bool
+	data  mp4.Sample
 }
 
 // Keep complete groups of pictures, including the keyframe immediately
@@ -34,7 +33,7 @@ func (h *history) push(f sample, pre time.Duration) {
 		return
 	}
 	h.frames = append(h.frames, f)
-	h.bytes += len(f.packet.Payload)
+	h.bytes += len(f.data.Payload())
 	for len(h.frames) > 0 {
 		next := 1
 		for next < len(h.frames) && !h.frames[next].key {
@@ -44,7 +43,7 @@ func (h *history) push(f sample, pre time.Duration) {
 			break
 		}
 		for i := range next {
-			h.bytes -= len(h.frames[i].packet.Payload)
+			h.bytes -= len(h.frames[i].data.Payload())
 		}
 		clear(h.frames[:next])
 		h.frames = h.frames[next:]
@@ -99,7 +98,7 @@ func (a *archive) open(root, name string, stamp time.Time, codecs []*core.Codec,
 	for i, c := range codecs {
 		if i == int(first.track) {
 			var err error
-			if c, err = videoConfig(c, first.packet.Payload); err != nil {
+			if c, err = videoConfig(c, first.data.Payload()); err != nil {
 				return err
 			}
 		}
@@ -138,6 +137,6 @@ func (a *archive) open(root, name string, stamp time.Time, codecs []*core.Codec,
 }
 
 func (a *archive) write(f sample) error {
-	_, err := a.file.Write(a.mux.GetPayload(f.track, &f.packet))
+	_, err := a.file.Write(a.mux.MuxSample(f.track, f.data))
 	return err
 }
