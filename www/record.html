@@ -60,7 +60,7 @@
             </select></label>
             <div class="wide hint">Blank intervals inherit the defaults shown in each field.</div>
             <div class="wide actions"><button type="button" id="inherit">Use default intervals</button></div>
-            <label class="wide">ONVIF address<input type="text" id="address" placeholder="Auto-discover or enter host:port"></label>
+            <label class="wide">ONVIF address<input type="text" id="address" placeholder="Enter host:port"></label>
             <label>Username<input id="user" type="text" autocomplete="off"></label>
             <label>Password<input id="password" type="password" autocomplete="new-password"></label>
             <button type="button" id="reuse">Use stream credentials</button>
@@ -271,7 +271,8 @@
                 } else {
                     const addr = $('address').value.trim().replace(/^onvif:\/\//, '');
                     const body = {mode:$('mode').value, ...intervals('camera-')};
-                    if (addr !== loadedAddress) body.onvif = addr ? 'onvif://' + addr : '';
+                    // Bind new credentials to the address shown when they were entered.
+                    if (addr !== loadedAddress || $('user').value) body.onvif = addr ? 'onvif://' + addr : '';
                     if (inheritCredentials || $('user').value || $('password').value) {
                         body.username = $('user').value;
                         body.password = $('password').value;

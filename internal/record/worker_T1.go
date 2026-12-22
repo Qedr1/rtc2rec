@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"path/filepath"
 	"sync"
@@ -28,50 +29,74 @@ type worker struct {
 	status
 }
 
-func subscribe(ctx context.Context, sources []string, address string, info *onvif.EventInfo) (*onvif.Subscription, error) {
+// Resolve the same endpoint for settings, probes and recording. Only an
+// inferred port may be replaced by a WS-Discovery result.
+func onvifDevice(sources []string, address string) (device *url.URL, inferred bool, err error) {
 	var camera *url.URL
 	for _, src := range sources {
 		u, err := url.Parse(src)
-		if err != nil || u.Host == "" {
+		if err != nil || u.Hostname() == "" {
 			continue
 		}
-		switch u.Scheme {
-		case "onvif":
+		if u.Scheme == "onvif" {
 			camera = u
-			if address == "" {
-				address = src
-			}
-		case "rtsp", "rtsps":
-			if camera == nil {
-				camera = u
-			}
+			break
+		}
+		if camera == nil && (u.Scheme == "rtsp" || u.Scheme == "rtsps") {
+			camera = u
 		}
 	}
-	if address == "" && camera != nil {
-		devices, err := onvif.DiscoveryStreamingDevices()
+	switch {
+	case address != "":
+		device, err = parseONVIF(address)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
-		for _, device := range devices {
-			u, err := url.Parse(device.URL)
-			if err == nil && u.Hostname() == camera.Hostname() && u.Scheme == "http" {
-				u.User = nil
-				address = u.String()
-				break
-			}
+	case camera == nil:
+		return nil, false, errors.New("ONVIF address not found, configure it in Record")
+	case camera.Scheme == "onvif":
+		device = &url.URL{Scheme: "onvif", Host: camera.Host, Path: camera.Path}
+	default:
+		// RTSP and ONVIF have independent ports and paths.
+		device = &url.URL{Scheme: "onvif", Host: camera.Host}
+		inferred = true
+	}
+	if device.User == nil && camera != nil && camera.Hostname() == device.Hostname() {
+		device.User = camera.User
+	}
+	inferred = inferred || device.Port() == ""
+	if inferred {
+		device.Host = net.JoinHostPort(device.Hostname(), "8899")
+	}
+	return device, inferred, nil
+}
+
+func subscribe(ctx context.Context, sources []string, address string, info *onvif.EventInfo) (*onvif.Subscription, error) {
+	device, inferred, err := onvifDevice(sources, address)
+	if err != nil {
+		return nil, err
+	}
+	sub, err := onvif.Subscribe(ctx, device, info)
+	if err == nil || !inferred || ctx.Err() != nil {
+		return sub, err
+	}
+	devices, discoveryErr := onvif.DiscoveryStreamingDevices()
+	if discoveryErr != nil {
+		return nil, errors.Join(err, discoveryErr)
+	}
+	for _, candidate := range devices {
+		u, parseErr := url.Parse(candidate.URL)
+		if parseErr != nil || u.Scheme != "http" || u.Hostname() != device.Hostname() {
+			continue
 		}
+		if u.Host == device.Host && onvif.GetPath(u.Path, onvif.PathDevice) == onvif.GetPath(device.Path, onvif.PathDevice) {
+			continue
+		}
+		u.User = device.User
+		*info = onvif.EventInfo{}
+		return onvif.Subscribe(ctx, u, info)
 	}
-	if address == "" {
-		return nil, errors.New("ONVIF address not found, configure it in Record")
-	}
-	u, err := url.Parse(address)
-	if err != nil || u.Host == "" {
-		return nil, errors.New("invalid ONVIF address")
-	}
-	if u.User == nil && camera != nil && camera.Hostname() == u.Hostname() {
-		u.User = camera.User
-	}
-	return onvif.Subscribe(ctx, u, info)
+	return nil, err
 }
 
 func (w *worker) events(ctx context.Context, ticks chan<- time.Time) {

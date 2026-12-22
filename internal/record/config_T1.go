@@ -114,18 +114,24 @@ func (c Camera) validate(name string, d Defaults) error {
 		return errors.New("mode must be off, full or motion")
 	}
 	if c.ONVIF != "" {
-		u, err := url.Parse(c.ONVIF)
-		if err != nil || u.Scheme != "onvif" || u.Hostname() == "" || u.RawQuery != "" || u.Fragment != "" {
-			return errors.New("invalid ONVIF address")
-		}
-		if port := u.Port(); port != "" {
-			n, e := strconv.ParseUint(port, 10, 16)
-			if e != nil || n == 0 {
-				return errors.New("invalid ONVIF port")
-			}
+		if _, err := parseONVIF(c.ONVIF); err != nil {
+			return err
 		}
 	}
 	return d.effective(c).validate()
+}
+
+func parseONVIF(address string) (*url.URL, error) {
+	u, err := url.Parse(address)
+	if err != nil || u.Scheme != "onvif" || u.Hostname() == "" || u.RawQuery != "" || u.Fragment != "" {
+		return nil, errors.New("invalid ONVIF address")
+	}
+	if port := u.Port(); port != "" {
+		if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+			return nil, errors.New("invalid ONVIF port")
+		}
+	}
+	return u, nil
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) error {
@@ -137,14 +143,12 @@ func decode(w http.ResponseWriter, r *http.Request, v any) error {
 	return nil
 }
 
-func (c Camera) public() Camera {
-	if c.ONVIF != "" {
-		u, err := url.Parse(c.ONVIF)
-		c.ONVIF = ""
-		if err == nil && u.Scheme == "onvif" && u.Host != "" && u.RawQuery == "" && u.Fragment == "" {
-			u.User = nil
-			c.ONVIF = u.String()
-		}
+func (c Camera) public(sources []string) Camera {
+	u, _, err := onvifDevice(sources, c.ONVIF)
+	c.ONVIF = ""
+	if err == nil {
+		u.User = nil
+		c.ONVIF = u.String()
 	}
 	return c
 }

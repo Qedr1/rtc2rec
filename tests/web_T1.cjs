@@ -109,6 +109,43 @@ test('record page: edit defaults, override, clear and probe',async t=>{
     await until(()=>option.evaluate(o=>!o.hidden && !o.disabled));
 });
 
+test('live: default ONVIF address, explicit port and reset on an RTSP camera', {
+    skip: !process.env.RECORD_SECOND || !process.env.RECORD_RTSP || !process.env.RECORD_ONVIF || !!process.env.RECORD_SECOND_ONVIF
+},async t=>{
+    const {page,call}=await lab(t,true);
+    const p=await page();
+    p.setDefaultTimeout(10000);
+    const host=new URL(process.env.RECORD_SECOND).hostname;
+    await p.goto('/record.html');
+    await p.locator('tr[data-id=other] button').click();
+    const address=p.locator('#address');
+    const option=p.locator('#mode option[value=motion]');
+    const check=async(port,subscribed)=>{
+        assert.equal(await address.inputValue(),host+':'+port);
+        await p.locator('#probe').click();
+        const result=p.locator('#probe-result');
+        await result.filter({hasText:'"subscribed"'}).waitFor();
+        const {onvif}=JSON.parse(await result.textContent());
+        assert.equal(onvif.address,host+':'+port);
+        assert.equal(onvif.subscribed,subscribed);
+        await until(()=>option.evaluate((o,enabled)=>o.hidden===!enabled && o.disabled===!enabled,subscribed));
+    };
+    const save=async value=>{
+        await address.fill(value);
+        await p.getByRole('button',{name:'Save camera'}).click();
+        await p.locator('#camera output').filter({hasText:'Saved'}).waitFor();
+    };
+    await until(()=>option.evaluate(o=>!o.hidden && !o.disabled));
+    await check(8899,true);
+    await save(host+':1');
+    await check(1,false);
+    await save('');
+    await check(8899,true);
+    await call('record?src=other',{mode:'motion'});
+    await until(async()=> (await call('record?src=other')).onvif_state==='connected');
+    await call('record?src=other',{mode:'off'});
+});
+
 test('live: operate two cameras through Record, view together and restart', {
     skip: !process.env.RECORD_SECOND || !process.env.RECORD_RTSP || !process.env.RECORD_ONVIF
 }, async t=>{
@@ -120,6 +157,7 @@ test('live: operate two cameras through Record, view together and restart', {
     await p.goto('/');
     await p.getByRole('link',{name:'record',exact:true}).click();
     await until(async()=>await p.locator('#root').inputValue()===root);
+    let otherMotion;
     for(const name of ['camera','other']){
         const result=await call('streams?src='+name+'&video=all&audio=all&onvif');
         const media=result.producers.flatMap(item=>item.medias);
@@ -127,6 +165,7 @@ test('live: operate two cameras through Record, view together and restart', {
         assert.match(media.join(),/PCMA/i);
         console.log(name,media,result.onvif);
         if(name==='camera') assert.ok(result.onvif.subscribed);
+        else otherMotion=result.onvif.subscribed;
     }
     await p.locator('#root').fill(dir);
     await p.locator('#segment').fill('0.1');
@@ -138,7 +177,7 @@ test('live: operate two cameras through Record, view together and restart', {
     const motion=row('camera').getByLabel('Motion detect only');
     const status=name=>call('record?src='+name);
     await until(()=>motion.isVisible());
-    assert.ok(await row('other').getByLabel('Motion detect only').isHidden());
+    await until(async()=>await row('other').getByLabel('Motion detect only').isVisible()===otherMotion);
     await full.check();
     await until(async()=> (await status('other')).state==='recording');
     await motion.check();

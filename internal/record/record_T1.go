@@ -164,7 +164,11 @@ func (m *manager) reconcile(name string) {
 
 func (m *manager) view(name string) view {
 	c := m.camera(name)
-	v := view{Camera: c.public(), Effective: m.effective(c).Intervals, status: status{State: "off", Connection: "off"}}
+	var sources []string
+	if s := streams.Get(name); s != nil && c.ONVIF == "" {
+		sources = s.Sources()
+	}
+	v := view{Camera: c.public(sources), Effective: m.effective(c).Intervals, status: status{State: "off", Connection: "off"}}
 	if w := m.running[name]; w != nil {
 		w.mu.Lock()
 		v.status = w.status
@@ -266,8 +270,14 @@ func (m *manager) handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		current := m.camera(name)
-		if p.Address != nil && *p.Address == current.public().ONVIF {
-			p.Address = nil
+		if p.Address != nil && current.ONVIF != "" {
+			// Compare the saved address, so an explicit port can replace a default.
+			if u, err := parseONVIF(current.ONVIF); err == nil {
+				u.User = nil
+				if *p.Address == u.String() {
+					p.Address = nil
+				}
+			}
 		}
 		c, err := p.apply(current)
 		if err == nil {

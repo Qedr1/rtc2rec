@@ -4,6 +4,27 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {lab,until,inspect} = require('./lab_T1.cjs');
 
+test('record: derive the ONVIF port independently of RTSP and preserve overrides', async t=>{
+    const {call,stop,start,config}=await lab(t);
+    const put=src=>call('streams?name=cam&src='+encodeURIComponent(src),undefined,200,'PUT');
+    const camera=body=>call('record?src=cam',body);
+    await put('rtsps://operator:secret@[::1]:8554/live?profile=1');
+    assert.equal((await camera()).onvif,'onvif://[::1]:8899');
+    await camera({mode:'off'});
+    assert.ok(!fs.readFileSync(config,'utf8').includes('8899'));
+    await put('rtsp://localhost:554/video');
+    assert.equal((await camera()).onvif,'onvif://localhost:8899');
+    assert.equal((await camera({onvif:'onvif://device/custom'})).onvif,'onvif://device:8899/custom');
+    const explicit='onvif://device:8080/custom';
+    await camera({onvif:explicit});
+    await stop(); await start();
+    assert.equal((await camera()).onvif,explicit);
+    assert.equal((await camera({onvif:''})).onvif,'onvif://localhost:8899');
+    await put('onvif://operator:secret@localhost:2020?subtype=main');
+    assert.equal((await camera()).onvif,'onvif://localhost:2020');
+    assert.equal((await call('record?src=b')).onvif,'');
+});
+
 test('record/config: validate, persist, inherit, reset and restart', async t=>{
     const {call,root,stop,start,config}=await lab(t);
     const globals = await call('record/config');
