@@ -67,8 +67,26 @@ for (const [width, columns] of [[320,1],[390,1],[659,1],[660,2],[1011,2],[1012,3
     }
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     const a = p.locator('article[data-id=a]');
+    const border = color => p.waitForFunction(value =>
+        getComputedStyle(document.querySelector('article[data-id=a]')).borderTopColor === value, color);
+    const original = await a.boundingBox();
+    const idle = await a.evaluate(el=>getComputedStyle(el).borderTopColor);
+    const accent = 'rgb(67, 222, 209)';
+    assert.notEqual(idle,accent);
+    await a.hover();
+    await border(accent);
+    assert.deepEqual(await a.boundingBox(),original);
+    await p.mouse.move(0,0);
+    await border(idle);
+    await a.locator('.viewer').focus();
+    await p.keyboard.press('Tab');
+    await border(accent);
+    assert.ok(await a.evaluate(el=>el.contains(document.activeElement)));
     await a.getByRole('checkbox',{name:'Select a',exact:true}).check();
-    assert.equal(await a.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(67, 222, 209)');
+    await p.mouse.move(0,0);
+    await p.locator('#selectall').focus();
+    await border(accent);
+    assert.equal(await a.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 43, 64)');
     const title = a.getByRole('link',{name:'a',exact:true});
     if (width <= 640) await title.click();
     else await title.press('Enter');

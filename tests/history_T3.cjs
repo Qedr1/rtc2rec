@@ -25,10 +25,10 @@ async function history(t,name,mode,size){
     const base=parts.pop();
     const stamp=base.slice(0,19);
     const text=stamp.slice(0,10).split('-').reverse().join('.')+' '+stamp.slice(11).replaceAll('-',':');
-    await tab.reload();
-    for(const part of parts) await tab.locator('#entries').getByRole('link',{name:part,exact:true}).click({timeout:5000});
     const tile=tab.getByRole('button',{name:new RegExp(text)});
     await tile.getByText('Recording').waitFor({timeout:5000});
+    assert.equal(new URL(tab.url()).searchParams.get('path'),parts.join('/'));
+    assert.deepEqual(await tab.locator('#calendar [role=group]:visible > span').allTextContents(),['Day','Hour']);
     await tab.waitForFunction(()=>document.querySelector('canvas')?.dataset.ready==='true',null,{timeout:15000});
     const canvas=await tile.locator('canvas').evaluate(c=>[c.width,c.height,
         new Set(c.getContext('2d').getImageData(0,0,c.width,c.height).data).size]);
@@ -130,9 +130,8 @@ async function history(t,name,mode,size){
     }
     assert.ok(!(await call('streams'))[name].consumers?.length);
     await close(true);
-    await tab.locator('#crumbs a').first().click();
-    await tab.locator('#entries a').first().waitFor({timeout:5000});
-    assert.equal(await tab.locator('canvas').count(),0);
+    assert.equal(new URL(tab.url()).searchParams.get('path'),parts.join('/'));
+    assert.ok(await tile.isVisible());
 }
 
 for(const mode of (process.env.FIREFOX ? ['mse'] : ['mse','webrtc','hls'])) test('@visual archive '+mode,t=>history(t,'a',mode));
@@ -248,3 +247,99 @@ for(const mode of playbackModes) {
         await p.keyboard.press('Escape');
     });
 }
+
+test('@visual archive calendar follows available periods and browser history',async t=>{
+    const {call,files,page,root}=await lab(t,false,false,{basePath:'/cams'});
+    await call('record?src=a',{mode:'full'});
+    const sample=await until(()=>files('a').find(f=>fs.statSync(f).size>50000));
+    await call('record?src=a',{mode:'off'});
+    const add=(stamp,minute='00')=>{
+        const dir=path.join(root,'b',stamp);
+        fs.mkdirSync(dir,{recursive:true});
+        fs.copyFileSync(sample,path.join(dir,stamp.replaceAll('/','-').replace(/-(..)$/,'_$1')+'-'+minute+'-00.mp4'));
+    };
+    add('2024/03/02/05');
+    add('2025/06/09/07');
+    for(let d=1;d<=31;d++) add('2025/12/'+String(d).padStart(2,'0')+'/02');
+    for(let h=0;h<24;h++) add('2025/12/31/'+String(h).padStart(2,'0'));
+    fs.mkdirSync(path.join(root,'b/2026/01/01/01'),{recursive:true});
+    const p=await page();
+    p.setDefaultTimeout(6000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    const route='/cams/records_T3.html?src=b';
+    const group=name=>p.getByRole('group',{name,exact:true});
+    const link=(level,text)=>group(level).getByRole('link',{name:text,exact:true});
+    const selected=async stamp=>{
+        await p.waitForURL(u=>u.searchParams.get('path')===stamp);
+        const [year,month,day,hour]=stamp.split('/');
+        await p.getByText(day+'.'+month+'.'+year+' '+hour+':00:00',{exact:true}).waitFor();
+        assert.deepEqual(await p.locator('#calendar [aria-current]').evaluateAll(list=>list.map(a=>a.dataset.value)),stamp.split('/'));
+    };
+    await p.goto(route);
+    await selected('2025/12/31/23');
+    assert.equal(await p.locator('#period span').innerText(),'31 December 2025');
+    assert.equal(await p.locator('#period strong').innerText(),'23:00');
+    assert.deepEqual(await group('Year').getByRole('link').allTextContents(),['2024','2025']);
+    assert.deepEqual(await group('Month').getByRole('link').allTextContents(),['Jun','Dec']);
+    assert.equal(await group('Day').getByRole('link').count(),31);
+    assert.equal(await group('Hour').getByRole('link').count(),24);
+    for(const width of [1280,768,390,320]){
+        await p.setViewportSize({width,height:800});
+        await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        assert.ok(await p.evaluate(()=>{
+            const rows=document.querySelectorAll('.periods');
+            return document.documentElement.scrollWidth<=innerWidth && [...rows].every(row=>{
+                const active=row.querySelector('[aria-current]').getBoundingClientRect();
+                const box=row.getBoundingClientRect();
+                const label=row.previousElementSibling.getBoundingClientRect();
+                return active.left>=box.left-1 && active.right<=box.right+1 && label.right<=box.left &&
+                    (innerWidth<1120 || row.scrollWidth<=row.clientWidth);
+            });
+        }),width+'px');
+    }
+    await p.evaluate(()=>window.sameDocument=true);
+    await link('Hour','08').press('Enter');
+    await selected('2025/12/31/08');
+    await link('Day','12').click();
+    await selected('2025/12/12/02');
+    assert.deepEqual(await group('Hour').getByRole('link').allTextContents(),['02']);
+    await link('Month','Jun').click();
+    await selected('2025/06/09/07');
+    await link('Year','2024').click();
+    await selected('2024/03/02/05');
+    assert.equal(await group('Month').count(),0);
+    assert.equal(await p.locator('#period span').innerText(),'02 March 2024');
+    await p.goBack();
+    await selected('2025/06/09/07');
+    await p.goForward();
+    await selected('2024/03/02/05');
+    assert.ok(await p.evaluate(()=>window.sameDocument));
+    add('2024/03/02/05','15');
+    await p.getByText('02.03.2024 05:15:00').waitFor();
+    await p.goto(route+'&path=2025/12');
+    await selected('2025/12/31/23');
+    await p.goto(route+'&path=2025/06/09/07');
+    await selected('2025/06/09/07');
+    // A slow response for the first click must not overwrite the next selection.
+    const slow=u=>u.searchParams.get('format')==='calendar' && u.searchParams.get('path')==='2024';
+    let held;
+    await p.route(slow,route=>{held=route},{times:1});
+    await link('Year','2024').click();
+    await until(()=>held);
+    await link('Month','Dec').click();
+    await selected('2025/12/31/23');
+    await held.continue();
+    await p.locator('#entries canvas[data-ready=true]').waitFor();
+    await selected('2025/12/31/23');
+    await p.goto(route+'&path=2026/01/01/01');
+    await p.getByText('No recordings').waitFor();
+    assert.equal(await p.locator('#entries button').count(),0);
+    await p.getByRole('link',{name:'Latest recordings'}).click();
+    await selected('2025/12/31/23');
+    await p.route(u=>u.searchParams.get('format')==='calendar',r=>r.fulfill({status:503}),{times:1});
+    await p.reload();
+    await p.getByText('Archive unavailable').waitFor();
+    await selected('2025/12/31/23');
+    assert.deepEqual(errors,[]);
+});

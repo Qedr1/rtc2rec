@@ -8,7 +8,10 @@ const {lab,until}=require('./lab_T1.cjs');
 test('only camera/calendar/recording paths can be listed or opened', async t=>{
     const {call,root,url,config,start,stop}=await lab(t);
     const list='records?src=a';
+    const calendar=list+'&format=calendar';
+    const empty={path:'',levels:[null,null,null,null]};
     assert.deepEqual(await call(list),[]);
+    assert.deepEqual(await call(calendar),empty);
     assert.ok(!fs.existsSync(root+'/a'));
     const hour='2024/02/29/23', name='2024-02-29_23-00-00.mp4';
     const dir=path.join(root,'a',hour);
@@ -19,6 +22,10 @@ test('only camera/calendar/recording paths can be listed or opened', async t=>{
     fs.writeFileSync(path.join(dir,'2024-02-29_22-00-00.mp4'),'wrong hour');
     assert.deepEqual(await call(list),[{name:'2024'}]);
     assert.deepEqual(await call(list+'&path='+hour),[]);
+    assert.deepEqual(await call(calendar),empty);
+    for (const suffix of ['&format=calendar','&path=2024/02/30','&path='+hour+'/'+name,'&end=10']) {
+        await call(calendar+suffix,undefined,400);
+    }
     for (const query of ['src=missing','src=..','src=a&src=b','src=a&path=2023',
         ...['..','/etc','2024/02/30','2024/02/29/24','2024%2f..','%252e%252e',
             '2024%5c..',hour+'/'+name,hour+'/x.mp4',hour+'/2024-02-29_22-00-00.mp4',
@@ -37,6 +44,7 @@ test('only camera/calendar/recording paths can be listed or opened', async t=>{
         await call(list+'&path='+hour+'/'+name,undefined,404);
         await call(list+'&path='+hour+'/'+name+'&format=download',undefined,404);
         assert.deepEqual(await call(list+'&path='+hour),[]);
+        assert.deepEqual(await call(calendar),empty);
         fs.unlinkSync(path.join(dir,name));
         require('node:child_process').execFileSync('mkfifo',[path.join(dir,name)]);
         await call(list+'&path='+hour+'/'+name,undefined,404);
@@ -59,6 +67,8 @@ test('recorded MP4 and HLS ranges refer to this clip, including while recording'
     const file=await until(()=>files('a').find(f=>fs.statSync(f).size>50000));
     const key=path.relative(root+'/a',file);
     const endpoint='records?src=a&path=';
+    const calendar='records?src=a&format=calendar';
+    assert.deepEqual(await call(calendar),{path:path.dirname(key),levels:path.dirname(key).split('/').map(x=>[x])});
     const list=()=>call(endpoint+path.dirname(key));
     assert.deepEqual(await list(),[{name:path.basename(file),recording:true}]);
     const src=url+'/api/'+endpoint+key;

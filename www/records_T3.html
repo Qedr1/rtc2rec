@@ -10,7 +10,12 @@
 <body>
 <script src="main.js"></script>
 <main>
-    <div id="crumbs" aria-label="Archive path"></div>
+    <div class="archive-heading">
+        <h1></h1>
+        <div id="period" hidden><span></span><strong></strong></div>
+        <a id="latest" hidden>Latest recordings</a>
+    </div>
+    <section id="calendar" class="panel" aria-label="Archive navigation" hidden></section>
     <div role="status" id="message">Loading…</div>
     <div id="entries"></div>
 </main>
@@ -29,8 +34,10 @@
 
     const params = new URLSearchParams(location.search);
     const src = params.get('src') || '';
-    const path = params.get('path') || '';
-    const crumbs = document.getElementById('crumbs');
+    let path = '';
+    const calendar = document.getElementById('calendar');
+    const period = document.getElementById('period');
+    const latest = document.getElementById('latest');
     const entries = document.getElementById('entries');
     const message = document.getElementById('message');
     const dialog = document.querySelector('dialog');
@@ -38,21 +45,71 @@
     const download = document.getElementById('download');
     const player = document.createElement('video-stream');
     document.title = src + ' - records - rtc2rec';
+    document.querySelector('h1').textContent = src;
 
-    function link(parent, text, path) {
-        const a = document.createElement('a');
-        if (parent === entries) a.className = 'panel';
-        a.href = '?' + new URLSearchParams({src, path});
-        a.textContent = text;
-        parent.append(a);
+    function address(path) {
+        return '?' + new URLSearchParams({src, path});
     }
 
-    link(crumbs, src, '');
-    const parts = path ? path.split('/') : [];
-    parts.forEach((part, i) => {
-        crumbs.append('/');
-        link(crumbs, part, parts.slice(0, i + 1).join('/'));
+    function currentPath() {
+        return new URL(location.href).searchParams.get('path') || '';
+    }
+
+    function reveal(row) {
+        const active = row.querySelector('[aria-current]');
+        if (!active) return;
+        const offset = active.offsetLeft - row.scrollLeft;
+        if (offset < 0 || offset + active.offsetWidth > row.clientWidth) {
+            row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+        }
+    }
+
+    const months = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+    const rows = ['Year', 'Month', 'Day', 'Hour'].map(label => {
+        const group = document.createElement('div');
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', label);
+        const title = document.createElement('span');
+        title.textContent = label;
+        const row = document.createElement('div');
+        row.className = 'periods';
+        group.append(title, row);
+        calendar.append(group);
+        return row;
     });
+    window.addEventListener('resize', () => rows.forEach(reveal));
+
+    function showCalendar(view) {
+        const parts = view.path.split('/');
+        const [year, month, day, hour] = parts;
+        period.hidden = calendar.hidden = !view.path;
+        latest.hidden = !!view.path || !view.levels[0];
+        if (!view.path) return;
+        period.firstElementChild.textContent = day + ' ' + months[month - 1] + ' ' + year;
+        period.lastElementChild.textContent = hour + ':00';
+        rows.forEach((row, i) => {
+            const values = view.levels[i];
+            row.parentElement.hidden = i < 2 && values.length === 1;
+            const prefix = parts.slice(0, i);
+            const key = prefix.concat(values).join('/');
+            if (row.dataset.key !== key) {
+                row.dataset.key = key;
+                row.replaceChildren(...values.map(value => {
+                    const a = document.createElement('a');
+                    a.href = address(prefix.concat(value).join('/'));
+                    a.dataset.value = value;
+                    a.textContent = i === 1 ? months[value - 1].slice(0, 3) : value;
+                    return a;
+                }));
+            }
+            const active = row.querySelector('[aria-current]');
+            if (active && active.dataset.value === parts[i]) return;
+            if (active) active.removeAttribute('aria-current');
+            row.querySelector('[data-value="' + parts[i] + '"]').setAttribute('aria-current', 'true');
+            reveal(row);
+        });
+    }
 
     function endpoint(path) {
         return new URL('api/records?' + new URLSearchParams({src, path}), location.href);
@@ -85,7 +142,7 @@
     });
 
     const waiting = new Set();
-    let running = 0;
+    const running = new Map();
     const visible = new IntersectionObserver(items => {
         for (const item of items) {
             if (item.isIntersecting) waiting.add(item.target);
@@ -95,12 +152,11 @@
     });
 
     function next() {
-        while (running < 2 && waiting.size) {
+        while (running.size < 2 && waiting.size) {
             const canvas = waiting.values().next().value;
             waiting.delete(canvas);
             visible.unobserve(canvas);
             if (!canvas.isConnected) continue;
-            running++;
             preview(canvas);
         }
     }
@@ -115,6 +171,7 @@
         const video = probe.video;
         video.muted = true;
         const timer = setTimeout(() => finish(false), 12000);
+        running.set(canvas, finish);
         function finish(ok) {
             if (!probe.isConnected) return;
             clearTimeout(timer);
@@ -128,12 +185,15 @@
             }
             stop(probe);
             probe.remove();
-            running--;
+            running.delete(canvas);
             next();
         }
-        video.addEventListener('loadeddata', () => {
+        function frameReady() {
             if (video.videoWidth) finish(true);
-        });
+        }
+        // A newly opened stream can fire loadeddata before its first frame is drawable.
+        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(frameReady);
+        else video.addEventListener('loadeddata', frameReady);
         probe.addEventListener('playbackerror', () => finish(false));
         probe.src = endpoint(path + '/' + canvas.dataset.name);
     }
@@ -163,41 +223,86 @@
     }
 
     const tiles = new Map();
-    async function refresh() {
-        try {
-            const response = await fetch(endpoint(path), {signal:AbortSignal.timeout(10000)});
+    function showClips(items) {
+        let before = entries.firstChild;
+        const keep = new Set();
+        for (const item of items) {
+            const button = tiles.get(item.name) || tile(item.name);
+            tiles.set(item.name, button);
+            keep.add(item.name);
+            button.querySelector('.badge').hidden = !item.recording;
+            if (button !== before) entries.insertBefore(button, before);
+            before = button.nextSibling;
+        }
+        for (const [name, button] of tiles) {
+            if (keep.has(name)) continue;
+            const canvas = button.firstChild;
+            visible.unobserve(canvas);
+            waiting.delete(canvas);
+            button.remove();
+            tiles.delete(name);
+        }
+        for (const [canvas, finish] of running) {
+            if (!canvas.isConnected) finish(false);
+        }
+        message.textContent = items.length ? '' : 'No recordings';
+    }
+
+    let controller, timer, nextCalendar = 0;
+    async function refresh(requested, push = false) {
+        clearTimeout(timer);
+        if (controller) controller.abort();
+        controller = new AbortController();
+        const {signal} = controller;
+        async function read(url) {
+            const response = await fetch(url, {signal:AbortSignal.any([signal, AbortSignal.timeout(10000)])});
             if (!response.ok) throw Error(response.status === 403 ? 'Archive not configured' : 'Archive unavailable');
-            const items = await response.json();
-            message.textContent = items.length ? '' : 'No recordings';
-            if (parts.length !== 4) {
-                entries.replaceChildren();
-                for (const item of items) link(entries, item.name, path ? path + '/' + item.name : item.name);
-                return;
+            return response.json();
+        }
+        try {
+            let view;
+            if (requested !== undefined || !path || Date.now() >= nextCalendar) {
+                const url = endpoint(requested ?? currentPath());
+                url.searchParams.set('format', 'calendar');
+                view = await read(url);
             }
-            let before = entries.firstChild;
-            const keep = new Set();
-            for (const item of items) {
-                const button = tiles.get(item.name) || tile(item.name);
-                tiles.set(item.name, button);
-                keep.add(item.name);
-                button.querySelector('.badge').hidden = !item.recording;
-                if (button !== before) entries.insertBefore(button, before);
-                before = button.nextSibling;
+            const selected = view ? view.path : path;
+            const items = selected ? await read(endpoint(selected)) : [];
+            if (signal.aborted) return;
+            if (view) {
+                path = selected;
+                showCalendar(view);
+                nextCalendar = Date.now() + 30000;
+                if (path && currentPath() !== path) {
+                    if (push) history.pushState(null, '', address(path));
+                    else history.replaceState(null, '', address(path));
+                }
             }
-            for (const [name, button] of tiles) {
-                if (keep.has(name)) continue;
-                visible.unobserve(button.firstChild);
-                button.remove();
-                tiles.delete(name);
-            }
+            showClips(items);
+            if (!items.length) nextCalendar = 0;
         } catch (e) {
-            for (const button of tiles.values()) visible.unobserve(button.firstChild);
-            tiles.clear();
-            entries.replaceChildren();
+            if (signal.aborted) return;
+            nextCalendar = 0;
+            if (path !== currentPath()) {
+                path = '';
+                calendar.hidden = period.hidden = true;
+                showClips([]);
+            }
             message.textContent = e.message;
         }
-        setTimeout(refresh, 2000);
+        timer = setTimeout(() => refresh(), 2000);
     }
+
+    latest.href = address('');
+    function navigate(event) {
+        const link = event.target.closest('a');
+        if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const target = link.hasAttribute('aria-current') ? path : new URL(link.href).searchParams.get('path');
+        refresh(target, true);
+    }
+    calendar.onclick = latest.onclick = navigate;
+    window.addEventListener('popstate', () => refresh(currentPath()));
     refresh();
 </script>
 </body>

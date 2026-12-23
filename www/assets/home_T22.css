@@ -48,7 +48,14 @@ article {
     display: flex;
     flex-direction: column;
 }
-article:has(.viewer:checked) { border-color: var(--accent); background: var(--selected) }
+@media (prefers-reduced-motion: no-preference) {
+    article { transition: border-color 150ms }
+}
+@media (hover: hover) {
+    article:hover { border-color: var(--accent) }
+}
+article:focus-within, article:has(.viewer:checked) { border-color: var(--accent) }
+article:has(.viewer:checked) { background: var(--selected) }
 
 .camera { gap: 10px; line-height: 1.3 }
 .status {

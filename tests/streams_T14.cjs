@@ -60,7 +60,7 @@ test('cams: open actions, select cameras, record and confirm deletion',async t=>
     const popup = p.waitForEvent('popup');
     await action('records').click();
     const archive = await popup;
-    await archive.locator('#crumbs').getByText('a',{exact:true}).waitFor();
+    await archive.getByRole('heading',{name:'a',exact:true}).waitFor({timeout:5000});
     assert.equal(new URL(archive.url()).search,'?src=a');
     await archive.close();
     for (const name of ['info','probe']) {

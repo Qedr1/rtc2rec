@@ -50,30 +50,64 @@ body:has(#login:not([hidden])) > video { visibility: hidden }
 .flex video-stream { flex: 1 0 calc(var(--width) - var(--gap)) }
 
 /* Archive */
-#crumbs, #entries { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
-#crumbs { font-size: 18px; color: var(--muted) }
-#crumbs a { padding-block: 8px; text-decoration: none }
-#crumbs a:last-child { color: var(--text); font-weight: 600 }
-#crumbs a:hover { text-decoration: underline }
-#message:empty { display: none }
-#entries a {
+.archive-heading, #period, #entries {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
     align-items: center;
-    padding: 16px 22px;
-    color: var(--text);
-    text-decoration: none;
+    gap: 12px;
+}
+.archive-heading { justify-content: space-between }
+#period { font-size: 16px; color: var(--label); font-variant-numeric: tabular-nums }
+#period strong { color: var(--accent) }
+#calendar { padding: 4px var(--space) }
+#calendar [role=group] {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    color: var(--muted);
     font-weight: 600;
 }
-#entries a::before {
-    content: "";
-    width: 19px;
-    height: 13px;
-    border-radius: 2px;
-    background: var(--accent);
-    box-shadow: -3px -6px 0 -3px var(--accent);
+#calendar [role=group]:not([hidden]) ~ [role=group] { border-top: 1px solid var(--rule) }
+.periods {
+    position: relative;
+    display: flex;
+    gap: 3px;
+    padding-block: 9px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline) transparent;
 }
-#entries a:hover { background: var(--hover); border-color: var(--accent) }
+.periods a {
+    display: grid;
+    place-items: center;
+    flex: 0 1 43px;
+    min-width: max(28px, 2em);
+    min-height: 34px;
+    padding-inline: 3px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    color: var(--label);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+.periods a:hover { border-color: var(--accent); color: var(--accent) }
+.periods a:focus-visible { outline-offset: -2px }
+.periods a[aria-current]:focus-visible { outline-color: var(--ink); outline-offset: -4px }
+.periods a[aria-current] { background: var(--accent); color: var(--ink) }
+@media (max-width: 720px) {
+    .archive-heading { gap: 5px 12px }
+    #period { font-size: 14px; gap: 8px }
+    #calendar [role=group] { grid-template-columns: 54px minmax(0, 1fr); font-size: 13px }
+    .periods { padding-block: 6px; scroll-snap-type: x proximity }
+    .periods a { flex-shrink: 0; min-height: 40px; font-size: 14px; scroll-snap-align: start }
+}
+@media (max-width: 424px) {
+    .periods a { flex-basis: calc((100% - 15px) / 6) }
+}
+@media (max-width: 370px) {
+    .periods a { flex-basis: calc((100% - 12px) / 5) }
+}
+#message:empty { display: none }
 #entries button {
     position: relative;
     align-self: flex-start;

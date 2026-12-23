@@ -1,6 +1,7 @@
 package record
 
 import (
+	"context"
 	"errors"
 	"io"
 	"io/fs"
@@ -128,7 +129,7 @@ func (m *manager) current(root, name string) string {
 	return ""
 }
 
-func listArchive(dir *os.Root, hour, current string) ([]entry, error) {
+func listArchive(dir *os.Root, hour, current string, firstClip bool) ([]entry, error) {
 	items, err := fs.ReadDir(dir.FS(), ".")
 	if err != nil {
 		return nil, err
@@ -149,6 +150,9 @@ func listArchive(dir *os.Root, hour, current string) ([]entry, error) {
 			}
 			f.Close()
 			result = append(result, entry{Name: name, Recording: name == current})
+			if firstClip {
+				break
+			}
 		}
 	}
 	if len(hour) == len(hourLayout) {
@@ -161,6 +165,61 @@ func listArchive(dir *os.Root, hour, current string) ([]entry, error) {
 		})
 	}
 	return result, nil
+}
+
+type archiveCalendar struct {
+	Path   string      `json:"path"`
+	Levels [4][]string `json:"levels"`
+}
+
+// Walk the selected branch newest first. For siblings, stop as soon as one
+// accessible clip establishes that the period belongs in the navigator.
+func calendarBranch(ctx context.Context, dir *os.Root, prefix string, depth int, wanted []string, view *archiveCalendar) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	items, err := listArchive(dir, prefix, "", true)
+	if err != nil {
+		return false, err
+	}
+	if len(prefix) == len(hourLayout) {
+		if view != nil && len(items) != 0 {
+			view.Path = prefix
+		}
+		return len(items) != 0, nil
+	}
+	for _, item := range items {
+		child, err := subdir(dir, item.Name, false)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue // Retention removed the directory after ReadDir.
+		}
+		if err != nil {
+			return false, err
+		}
+		var branch *archiveCalendar
+		if view != nil && (depth < len(wanted) && item.Name == wanted[depth] ||
+			depth >= len(wanted) && len(view.Levels[depth]) == 0) {
+			branch = view
+		}
+		path := strings.TrimPrefix(prefix+"/"+item.Name, "/")
+		ok, err := calendarBranch(ctx, child, path, depth+1, wanted, branch)
+		child.Close()
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			continue
+		}
+		if view == nil {
+			return true, nil
+		}
+		view.Levels[depth] = append(view.Levels[depth], item.Name)
+	}
+	if view == nil {
+		return false, nil
+	}
+	slices.Reverse(view.Levels[depth])
+	return len(view.Levels[depth]) != 0, nil
 }
 
 func openClip(dir *os.Root, name string) (*os.File, error) {
@@ -202,7 +261,8 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 			err = fs.ErrInvalid
 		}
 	}
-	validFormat := format == "" || file != "" && (format == "hls" || format == "download")
+	navigate := file == "" && format == "calendar"
+	validFormat := format == "" || navigate || file != "" && (format == "hls" || format == "download")
 	var end int64
 	if q.Has("end") {
 		n, parseErr := strconv.ParseInt(q.Get("end"), 10, 64)
@@ -226,9 +286,15 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Archive root is not configured", 403)
 		return
 	}
-	dir, err := archiveDir(root, name, hour, false)
+	folder := hour
+	if navigate {
+		folder = ""
+	}
+	dir, err := archiveDir(root, name, folder, false)
 	if err != nil {
-		if file == "" && hour == "" && errors.Is(err, fs.ErrNotExist) {
+		if navigate && errors.Is(err, fs.ErrNotExist) {
+			api.ResponseJSON(w, archiveCalendar{})
+		} else if file == "" && hour == "" && errors.Is(err, fs.ErrNotExist) {
 			api.ResponseJSON(w, []entry{})
 		} else {
 			http.NotFound(w, r)
@@ -236,8 +302,21 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer dir.Close()
+	if navigate {
+		var view archiveCalendar
+		var wanted []string
+		if hour != "" {
+			wanted = strings.Split(hour, "/")
+		}
+		if _, err := calendarBranch(r.Context(), dir, "", 0, wanted, &view); err != nil {
+			http.Error(w, "Cannot read archive", 500)
+			return
+		}
+		api.ResponseJSON(w, view)
+		return
+	}
 	if file == "" {
-		items, err := listArchive(dir, hour, m.current(root, name))
+		items, err := listArchive(dir, hour, m.current(root, name), false)
 		if err != nil {
 			http.Error(w, "Cannot read archive", 500)
 			return
