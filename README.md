@@ -9,19 +9,24 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 - [Home page](#home-page)
   - [Live video and camera status](#live-video-and-camera-status)
   - [Camera actions](#camera-actions)
-  - [Recording status and controls](#recording-status-and-controls)
-- [rtc2rec and go2rtc compared](#rtc2rec-and-go2rtc-compared)
+- [Video recording and playback](#video-recording-and-playback)
+  - [Recording settings](#recording-settings)
+  - [Recording modes and status](#recording-modes-and-status)
+  - [Retention](#retention)
+  - [Archive browser](#archive-browser)
+  - [Built-in player and download](#built-in-player-and-download)
+- [What rtc2rec adds to go2rtc](#what-rtc2rec-adds-to-go2rtc)
 - [Terms and definitions](#terms-and-definitions)
 - [Architecture](#architecture)
-  - [Recorder](#recorder)
-  - [Archive browser](#archive-browser)
-  - [Built-in player](#built-in-player)
+  - [Clip creation](#clip-creation)
+  - [Period selection](#period-selection)
+  - [Media delivery](#media-delivery)
 
 ## Home page
 
 [![Desktop and mobile camera cards. Camera 01 is waiting for motion and Camera 02 is recording continuously.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
 
-Camera cards sit side by side on wide screens and stack on phones. Each card shows the recording status after the camera name and the recording controls below the action icons. Select the image to enlarge it.
+Camera cards sit side by side on wide screens and stack on phones. The badge after each camera name shows its [recording status](#recording-modes-and-status). Select any screenshot to enlarge it.
 
 The screenshots use sample camera names. Private settings are hidden and video is blurred.
 
@@ -37,6 +42,10 @@ The dot before each camera name shows **camera status**. While the page is open,
 
 ### Camera actions
 
+Hover over a card or move keyboard focus to one of its controls to highlight its border. In this example, **Garage** is highlighted.
+
+[![A turquoise border highlights Garage between Front door and Garden.](website/public/images/rtc2rec-hover.png)](website/public/images/rtc2rec-hover.png)
+
 The icons below each camera name appear in this order.
 
 | Icon | Action |
@@ -48,33 +57,87 @@ The icons below each camera name appear in this order.
 | **probe** | Check available media tracks and ONVIF support. |
 | **delete** | Remove the stream from the configuration. Type its name to confirm. |
 
-### Recording status and controls
+## Video recording and playback
 
-On the camera card, select **Full record** or **Motion detect only**. Clear the selected mode to stop recording. If motion detection becomes unavailable while motion mode is enabled, use **Stop motion recording**.
+To start recording, set the archive folder and choose a mode for each camera. To watch an existing clip, go straight to the [archive browser](#archive-browser).
 
-The **recording status** badge updates automatically about once a second. In motion mode, **Waiting** changes to **Recording** when motion triggers a clip and returns to **Waiting** when the clip ends. **Off** means recording is disabled. The badge also shows **Saving** while a change is pending and reports recording or ONVIF errors.
+<a name="recorder"></a>
 
-The badge is read-only. To change [recording settings](#recorder), open **Record** in the top menu and select **Configure** next to the camera.
+### Recording settings
 
-## rtc2rec and go2rtc compared
+1. Open **Record** in the top menu (**/record.html**). Set **Archive root** to an absolute path that rtc2rec can write to. Changing this path leaves existing clips in their original folder.
+2. Review the [retention period](#retention), file duration and motion intervals. Select **Save defaults**.
+3. Select **Configure** next to a camera and choose a [recording mode](#recording-modes-and-status). Leave interval fields blank to inherit the defaults or enter values for this camera. Select **Save camera**.
 
-Both projects stream live video. This table compares the built-in features of rtc2rec with [go2rtc at revision d9f8b7a](https://github.com/AlexxIT/go2rtc/tree/d9f8b7ab499831d312135a34bd5ed6d03cd776dc).
+If **Motion detect only** is missing, enter the camera’s **ONVIF address**, **Username** and **Password** under **Configure**. Select **Save camera**, then **Probe saved settings**. Once rtc2rec subscribes to the camera’s ONVIF motion events, choose **Motion detect only** and save the camera settings.
 
-| Feature | rtc2rec | go2rtc |
+[![Recording settings with 14-day retention, per-camera interval overrides and ONVIF controls](website/public/images/rtc2rec-settings.png)](website/public/images/rtc2rec-settings.png)
+
+<a name="recording-status-and-controls"></a>
+
+### Recording modes and status
+
+On the home page, select **Full record** or **Motion detect only** below the camera’s action icons. Clear the selected checkbox to stop recording. If motion detection becomes unavailable while motion mode is active, select **Stop motion recording**.
+
+| Mode | When rtc2rec saves video | Default intervals |
 | --- | --- | --- |
-| Home page | Select a camera name to watch live. Open the archive, use other tools and change recording modes on the same card. | Select streams with checkboxes and open tools through text links. |
-| Camera and recording status | Checks for video even on idle cameras. Shows recording status separately. | The [online column](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/www/index.html) counts stream consumers. An idle camera can show zero. |
-| Local web interface | Serves the editor, player libraries, connection map, QR code generator, icons and manifest from the recorder itself. | Some pages load libraries from a CDN and icons from go2rtc.org. |
-| Continuous recording | Records around the clock, even with no viewers. Automatically splits each camera’s stream into MP4 clips. | Can [record to a single file](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/internal/app/README.md#recording) or [capture MP4 on request](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/internal/mp4/README.md#record-from-h264-or-h265-camera). Automatic file rotation requires external tools. |
-| ONVIF motion recording | Camera events trigger recording. Choose how much footage to keep before the trigger and after the last event. | Supports ONVIF camera discovery. No built-in motion-triggered recorder. |
-| Recording history | Browse each camera’s clips by date and hour, preview them and download MP4 files. | No built-in recording archive or calendar browser. |
-| Archive player | See elapsed time and duration, drag the progress bar and seek within a clip while it is still growing. | The live viewer has no recording timeline. |
-| Retention (TTL) | Automatically removes expired, completed clips every hour. The default is seven days. | Storage and cleanup are managed outside go2rtc. |
-| [Docker image](docker/README.md) | A **scratch** image with the recorder binary and CA certificates. No shell, package manager or FFmpeg. | The default Alpine image includes Python, FFmpeg and shell tools. A separate slim image omits FFmpeg. |
+| **Full record** | Records continuously, even with no viewers. A new clip starts at the first keyframe at or after the target duration. | **File duration** is 10 minutes. |
+| **Motion detect only** | Saves buffered video from before the trigger and continues after it. Each new event restarts the **After last motion** timer. | **Before motion** and **After last motion** are 10 seconds each. |
+| **Off** | Stops recording. Existing clips remain subject to retention. | None |
 
-The rtc2rec interface loads without internet access. Cameras must still be reachable. WebRTC and WebTorrent may contact external STUN servers or trackers.
+The read-only badge updates about once a second. **Saving** means a change is pending. **Off** means recording is disabled. In motion mode, the badge changes from **Waiting** to **Recording** when motion triggers a clip, then returns to **Waiting** when the clip ends. Recording and ONVIF errors appear in the same badge.
 
-The minimal Docker image works with direct H.264 and H.265 streams. For transcoding or FFmpeg sources, use an installation with FFmpeg.
+### Retention
+
+On the **Record** page, **Retention (hours)** sets one limit for all cameras. The default is **24\*7** (168 hours, or 7 days). The screenshot above shows **336** hours (14 days).
+
+Enter a number or an expression such as **24\*30**. The field accepts parentheses and previews the result in hours and days. Enter **0** to disable automatic cleanup. Apply the change with **Save defaults**. Changing retention alone does not interrupt recording.
+
+**Shortening retention also affects existing clips at the next hourly cleanup.** rtc2rec deletes completed MP4 clips whose last write is older than the limit, then removes empty hour, day, month and year folders. It skips active recordings and links.
+
+### Archive browser
+
+Select **records**, the second icon on a camera card. The archive opens in a new tab at the latest hour with recordings. Times use the server’s local time.
+
+Choose a **Year**, **Month**, **Day** or **Hour**. Each row shows only periods with recordings. Selecting a period opens its latest available hour and updates the previews without reloading the page. Copy the page address to reopen that hour, or use your browser’s Back and Forward buttons to revisit earlier selections.
+
+Previews show the clip start time for continuous recordings and the trigger time for motion recordings. A **Recording** badge marks a clip still being written.
+
+[![Garage archive with Year, Month, Day and Hour rows. The selected hour is 17:00 on 23 December 2026.](website/public/images/rtc2rec-archive.png)](website/public/images/rtc2rec-archive.png)
+
+The archive hides **Year** when only one year has recordings. It hides **Month** when only one month in the selected year has recordings. The full date and hour stay visible above the rows.
+
+[![Compact archive with only Day and Hour rows for December 2026.](website/public/images/rtc2rec-archive-compact.png)](website/public/images/rtc2rec-archive-compact.png)
+
+On a phone, swipe a row sideways to see more dates or hours. The row label stays in place.
+
+<a href="website/public/images/rtc2rec-archive-mobile.png"><img src="website/public/images/rtc2rec-archive-mobile.png" width="320" alt="Mobile archive with four independently scrollable rows and clip previews below"></a>
+
+<a name="built-in-player"></a>
+
+### Built-in player and download
+
+Select a preview to open the player over the archive. The timer at the top left shows elapsed time and total duration. Drag the progress bar to seek. If recording is still in progress, the duration grows as new video becomes available. Use the browser controls to pause, adjust the volume or switch to full screen. Playback requires browser support for the recorded video codec.
+
+Select the **download** icon above the playback controls to save the MP4. For an ongoing recording, the download includes all complete fragments available at the time of the request. Recording continues uninterrupted.
+
+[![Built-in player at 7 seconds of a 20-second clip, with the progress bar, playback controls and MP4 download button](website/public/images/rtc2rec-player.png)](website/public/images/rtc2rec-player.png)
+
+<a name="rtc2rec-and-go2rtc-compared"></a>
+
+## What rtc2rec adds to go2rtc
+
+- Continuous recording with automatic MP4 file rotation.
+- Motion-triggered recording via ONVIF with adjustable intervals before the trigger and after the last event.
+- Automatic cleanup of completed recordings after the retention period.
+- Archive navigation by year, month, day and hour.
+- Clip previews with timestamps.
+- A built-in archive player with seeking and MP4 downloads.
+- Playback while a clip is still being recorded.
+- Responsive camera cards with recording controls and status indicators.
+- Camera availability checks even when no one is watching.
+- A self-hosted web interface with all assets bundled in the recorder.
+- A minimal [Docker image](docker/README.md) for direct H.264 and H.265 streams.
 
 ## Terms and definitions
 
@@ -84,64 +147,34 @@ The minimal Docker image works with direct H.264 and H.265 streams. For transcod
 
 ## Architecture
 
-The recorder takes a configured stream and writes MP4 clips to the archive according to the camera’s recording mode. In motion mode, the recorder buffers recent footage so the clip can include what happened before the trigger.
+The recorder receives a configured stream and, in motion mode, camera events. It writes MP4 clips to the archive.
 
-The archive browser shows timestamped previews for the hour you select. Open a preview to watch the clip in the built-in player or download it.
+The archive browser groups the clips by time and passes the selected clip to the built-in player for playback or download.
 
 ```text
 Stream + optional motion events
   |
   v
-Recorder
+Clip creation (recorder)
   | MP4 clips
   v
-Archive browser
+Period selection (archive browser)
   | Selected clip
   v
-Built-in player
+Media delivery (built-in player)
   |
   v
 Playback or download
 ```
 
-### Recorder
+### Clip creation
 
-Open **Record** at **/record.html** and set **Archive root** to an absolute path the service can write to.
+The recorder starts each clip on a video keyframe. In motion mode it keeps recent frames in memory so the file can start before the event. The clip’s timestamp determines its folder and filename in the archive.
 
-**Retention (hours)** sets one limit for all cameras. The default is **24\*7** (168 hours, or 7 days). Enter a number such as **48** or an arithmetic expression such as **24\*30**. The field accepts parentheses and shows the result in hours and days. Enter **0** to disable automatic cleanup.
+### Period selection
 
-Select **Save defaults** to apply the settings. Changing retention alone does not interrupt recording.
+The archive browser requests the available periods for one camera. The server checks the selected branch and stops searching each other branch as soon as it finds an accessible clip. The browser requests the clips for the selected hour and loads previews as they come into view.
 
-Every hour, rtc2rec deletes completed MP4 clips older than the retention limit and removes empty hour, day, month, and year folders. It measures each clip’s age from the last write to the file and skips active recordings and links. **A shorter retention period also applies to existing clips at the next cleanup.**
+### Media delivery
 
-Choose **Configure** next to a camera, pick a mode, and select **Save camera**.
-
-| Mode | When the recorder saves video | Settings |
-| --- | --- | --- |
-| **Full record** | At all times. A new file starts at the first keyframe at or beyond the target duration. | **File duration** defaults to 10 minutes. |
-| **Motion detect only** | When the camera reports motion. Each new event resets the **After last motion** timer. | **Before motion** and **After last motion** each default to 10 seconds. |
-| **Off** | Recording stops. | Global retention still applies to existing clips. |
-
-**Motion detect only** becomes available after rtc2rec successfully subscribes to the camera’s motion events. If discovery fails, enter the camera’s ONVIF address and credentials, save the settings, and select **Probe saved settings**.
-
-You can override the file duration and motion intervals for each camera. Leave a field blank to inherit its default.
-
-[![Recording settings with 14-day retention, per-camera interval overrides and ONVIF controls](website/public/images/rtc2rec-settings.png)](website/public/images/rtc2rec-settings.png)
-
-### Archive browser
-
-Choose the year, month, day, and hour in the server’s local time. Previews show the start time for continuous clips and the trigger time for motion clips. A **Recording** badge marks a file still being written.
-
-Use the links above the previews to go back to the camera, year, month or day.
-
-[![Archive path and three blurred clip previews with timestamps](website/public/images/rtc2rec-archive.png)](website/public/images/rtc2rec-archive.png)
-
-### Built-in player
-
-Select a preview to play the clip. The **progress bar** tracks playback, and the timer in the upper left shows elapsed time and total duration. Drag the slider to jump to another point in the recording. For a clip still being recorded, the duration grows as new video becomes available.
-
-Use the browser controls to pause, adjust the volume, or switch to full screen. Playback requires browser support for the recorded video codec.
-
-Use the download button above the playback controls to save the MP4. For an ongoing recording, the download includes all complete fragments available at the time of the request. Recording continues uninterrupted.
-
-[![Built-in player at 7 seconds of a 20-second clip, with the progress bar, playback controls and MP4 download button](website/public/images/rtc2rec-player.png)](website/public/images/rtc2rec-player.png)
+The built-in player uses the clip’s path to request video from the server. It automatically selects WebRTC, MSE or HLS for playback. A download request returns the MP4 file directly.
