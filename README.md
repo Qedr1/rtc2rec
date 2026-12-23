@@ -24,7 +24,7 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 
 ## Home page
 
-[![Desktop and mobile camera cards. Camera 01 is waiting for motion and Camera 02 is recording continuously.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
+[![Desktop and mobile camera cards with Map and Stream next to Cameras. Camera 01 is waiting for motion and Camera 02 is recording continuously.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
 
 Camera cards sit side by side on wide screens and stack on phones. The badge after each camera name shows its [recording status](#recording-modes-and-status). Select any screenshot to enlarge it.
 
@@ -65,7 +65,11 @@ To start recording, set the archive folder and choose a mode for each camera. To
 
 ### Recording settings
 
-1. Open **Config** in the top menu (**/config.html**) and expand **Recording settings**. Set **Archive root** to an absolute path that rtc2rec can write to. Changing this path leaves existing clips in their original folder.
+Open **Config** (`/config.html`). **Configuration file** appears only when you sign in as `admin`.
+
+[![Config with Recording settings, the admin-only Configuration file editor and Add a camera](website/public/images/rtc2rec-config.png)](website/public/images/rtc2rec-config.png)
+
+1. Expand **Recording settings** and set **Archive root** to an absolute path that rtc2rec can write to. Changing this path leaves existing clips in their original folder.
 2. Review the [retention period](#retention), file duration and motion intervals. Select **Save defaults**.
 3. Select **Configure** next to a camera and choose a [recording mode](#recording-modes-and-status). Leave interval fields blank to inherit the defaults or enter values for this camera. Select **Save camera**.
 
@@ -109,10 +113,6 @@ The archive hides **Year** when only one year has recordings. It hides **Month**
 
 [![Compact archive with only Day and Hour rows for December 2026.](website/public/images/rtc2rec-archive-compact.png)](website/public/images/rtc2rec-archive-compact.png)
 
-On a phone, swipe a row sideways to see more dates or hours. The row label stays in place.
-
-<a href="website/public/images/rtc2rec-archive-mobile.png"><img src="website/public/images/rtc2rec-archive-mobile.png" width="320" alt="Mobile archive with four independently scrollable rows and clip previews below"></a>
-
 <a name="built-in-player"></a>
 
 ### Built-in player and download
@@ -121,7 +121,7 @@ Select a preview to open the player over the archive. The timer at the top left 
 
 Select the **download** icon above the playback controls to save the MP4. For an ongoing recording, the download includes all complete fragments available at the time of the request. Recording continues uninterrupted.
 
-[![Built-in player at 7 seconds of a 20-second clip, with the progress bar, playback controls and MP4 download button](website/public/images/rtc2rec-player.png)](website/public/images/rtc2rec-player.png)
+[![Built-in player at 7 seconds of a 21-second clip, with the progress bar, playback controls and MP4 download button](website/public/images/rtc2rec-player.png)](website/public/images/rtc2rec-player.png)
 
 <a name="rtc2rec-and-go2rtc-compared"></a>
 
