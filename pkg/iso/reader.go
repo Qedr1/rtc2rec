@@ -7,7 +7,7 @@ import (
 	"io"
 	mathbits "math/bits"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 type Atom struct {

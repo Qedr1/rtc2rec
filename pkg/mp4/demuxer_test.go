@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/iso"
+	"github.com/Qedr1/rtc2rec/pkg/iso"
 )
 
 func testDemuxAtom(name string, data []byte) []byte {

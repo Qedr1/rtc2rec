@@ -6,9 +6,9 @@ import (
 	"io"
 	"slices"
 
-	"github.com/AlexxIT/go2rtc/pkg/aac"
-	"github.com/AlexxIT/go2rtc/pkg/bits"
-	"github.com/AlexxIT/go2rtc/pkg/h264/annexb"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/h264/annexb"
 	"github.com/pion/rtp"
 )
 

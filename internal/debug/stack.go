@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"runtime"
 
-	"github.com/AlexxIT/go2rtc/internal/api"
+	"github.com/Qedr1/rtc2rec/internal/api"
 )
 
 var stackSkip = [][]byte{
@@ -14,19 +14,19 @@ var stackSkip = [][]byte{
 	[]byte("main.main()"),
 	[]byte("created by os/signal.Notify"),
 
-	// api/stack.go
-	[]byte("github.com/AlexxIT/go2rtc/internal/api.stackHandler"),
+	// debug/stack.go
+	[]byte("github.com/Qedr1/rtc2rec/internal/debug.stackHandler"),
 
 	// api/api.go
-	[]byte("created by github.com/AlexxIT/go2rtc/internal/api.Init"),
+	[]byte("created by github.com/Qedr1/rtc2rec/internal/api.Init"),
 	[]byte("created by net/http.(*connReader).startBackgroundRead"),
 	[]byte("created by net/http.(*Server).Serve"), // TODO: why two?
 
-	[]byte("created by github.com/AlexxIT/go2rtc/internal/rtsp.Init"),
-	[]byte("created by github.com/AlexxIT/go2rtc/internal/srtp.Init"),
+	[]byte("created by github.com/Qedr1/rtc2rec/internal/rtsp.Init"),
+	[]byte("created by github.com/Qedr1/rtc2rec/internal/srtp.Init"),
 
 	// homekit
-	[]byte("created by github.com/AlexxIT/go2rtc/internal/homekit.Init"),
+	[]byte("created by github.com/Qedr1/rtc2rec/internal/homekit.Init"),
 
 	// webrtc/api.go
 	[]byte("created by github.com/pion/ice/v4.NewTCPMuxDefault"),

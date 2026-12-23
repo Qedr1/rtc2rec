@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/webrtc"
 )
 
 type LoginTokenRequest struct {

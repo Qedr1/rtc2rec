@@ -3,9 +3,9 @@ package alsa
 import (
 	"fmt"
 
-	"github.com/AlexxIT/go2rtc/pkg/alsa/device"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/transcode"
+	"github.com/Qedr1/rtc2rec/pkg/alsa/device"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/transcode"
 	"github.com/pion/rtp"
 )
 

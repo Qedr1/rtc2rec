@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/mjpeg"
-	"github.com/AlexxIT/go2rtc/pkg/nut"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/mjpeg"
+	"github.com/Qedr1/rtc2rec/pkg/nut"
 )
 
 func resetFormats(t *testing.T) {

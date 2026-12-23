@@ -3,11 +3,11 @@ package mp4
 import (
 	"errors"
 
-	"github.com/AlexxIT/go2rtc/internal/api"
-	"github.com/AlexxIT/go2rtc/internal/api/ws"
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/mp4"
+	"github.com/Qedr1/rtc2rec/internal/api"
+	"github.com/Qedr1/rtc2rec/internal/api/ws"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/mp4"
 )
 
 func handlerWSMSE(tr *ws.Transport, msg *ws.Message) error {

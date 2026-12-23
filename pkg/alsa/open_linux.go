@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/AlexxIT/go2rtc/pkg/alsa/device"
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/alsa/device"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 func Open(rawURL string) (core.Producer, error) {

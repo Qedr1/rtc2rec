@@ -3,7 +3,7 @@ package h265
 import (
 	"bytes"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 // http://www.itu.int/rec/T-REC-H.265

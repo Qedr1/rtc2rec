@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 // Encoder encodes one interleaved PCM frame into a raw AAC-LC access unit.

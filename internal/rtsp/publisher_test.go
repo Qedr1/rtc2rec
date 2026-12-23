@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/internal/exec"
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/rtsp"
-	"github.com/AlexxIT/go2rtc/pkg/tcp"
+	"github.com/Qedr1/rtc2rec/internal/exec"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/rtsp"
+	"github.com/Qedr1/rtc2rec/pkg/tcp"
 )
 
 // The tests use their own listener and do not modify module configuration.

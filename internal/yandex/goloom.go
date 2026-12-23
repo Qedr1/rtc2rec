@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/internal/webrtc"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	xwebrtc "github.com/AlexxIT/go2rtc/pkg/webrtc"
-	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	"github.com/Qedr1/rtc2rec/internal/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	xwebrtc "github.com/Qedr1/rtc2rec/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/xnet/websocket"
 	"github.com/google/uuid"
 	pion "github.com/pion/webrtc/v4"
 )

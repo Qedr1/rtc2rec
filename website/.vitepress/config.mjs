@@ -1,3 +1,4 @@
+import {cpSync} from 'node:fs';
 import {defineConfig} from 'vitepress';
 
 function replaceLinks(md) {
@@ -24,35 +25,35 @@ function replaceLinks(md) {
     });
 }
 
+// Share the recorder's assets without keeping a second copy in source control.
+const publicDir = 'website/cache/public';
+cpSync('website/public', publicDir, {recursive: true});
+for (const name of ['icons', 'favicon.ico', 'manifest.json', 'webtorrent']) {
+    cpSync('www/' + name, publicDir + '/' + name, {recursive: true});
+}
+// Preserve the original icon URL for existing documentation bookmarks.
+cpSync('www/favicon.ico', publicDir + '/icons/favicon.ico');
+
 export default defineConfig({
     srcDir: '..',
     srcExclude: ['examples/', 'pkg/', 'tests/', 'website/cache/'],
     outDir: 'dist',
     cacheDir: 'cache',
     vite: {
-        publicDir: 'website/public',
+        publicDir,
         build: {
             chunkSizeWarningLimit: 2000,
         },
     },
 
-    title: 'go2rtc',
-    description: 'Ultimate camera streaming application',
+    title: 'rtc2rec',
+    description: 'Record camera streams and play back MP4 clips in your browser.',
     head: [
-        // first line (green bold) of Telegram card, autodetect from hostname
-        ['meta', { property: 'og:site_name', content: 'go2rtc.org' }],
-        // second line of Telegram card (black bold), autodetect from site description
-        ['meta', { property: 'og:title', content: 'go2rtc - Ultimate camera streaming application' }],
-        // third line of Telegram card, autodetect from site description
-        ['meta', { property: 'og:description', content: 'Support alsa, doorbird, dvrip, eseecloud, ffmpeg, gopro, hass, hls, homekit, mjpeg, mp4, mpeg, nest, onvif, ring, roborock, rtmp, rtsp, tapo, vigi, tuya, unifi, v4l2, webrtc, wyze, xiaomi.' }],
-        ['meta', { property: 'og:url', content: 'https://go2rtc.org/' }],
-        ['meta', { property: 'og:image', content: 'https://go2rtc.org/images/logo.png' }],
-        // important for Telegram - the image will be at the bottom and large
-        ['meta', { property: 'twitter:card', content: 'summary_large_image' }],
+        ['link', {rel: 'icon', href: '/favicon.ico'}],
+        ['link', {rel: 'apple-touch-icon', href: '/icons/apple-touch-icon-180x180.png'}],
+        ['link', {rel: 'manifest', href: '/manifest.json'}],
+        ['meta', {property: 'og:site_name', content: 'rtc2rec'}],
     ],
-    sitemap: {
-        hostname: 'https://go2rtc.org',
-    },
 
     themeConfig: {
         nav: [
@@ -184,7 +185,7 @@ export default defineConfig({
 
         ],
         socialLinks: [
-            {icon: 'github', link: 'https://github.com/AlexxIT/go2rtc'}
+            {icon: 'github', link: 'https://github.com/Qedr1/rtc2rec'}
         ],
         outline: [2, 3],
         search: {provider: 'local'},

@@ -3,7 +3,7 @@ package streams
 import (
 	"errors"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 // Publisher reserves a local URL for a single incoming producer. Receiving

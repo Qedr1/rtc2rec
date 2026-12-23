@@ -1,10 +1,10 @@
 package transcode
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/aac"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/flac"
-	"github.com/AlexxIT/go2rtc/pkg/pcm"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/flac"
+	"github.com/Qedr1/rtc2rec/pkg/pcm"
 	"github.com/pion/rtp"
 )
 

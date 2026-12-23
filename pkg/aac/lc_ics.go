@@ -4,7 +4,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 const (

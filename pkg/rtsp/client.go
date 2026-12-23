@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/tcp"
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
-	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/tcp"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/pkg/xnet/websocket"
 )
 
 // maxRedirects is the number of 301/302 redirects followed in a row,

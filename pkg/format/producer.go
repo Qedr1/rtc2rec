@@ -6,7 +6,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 type OpenFunc func(core.PeekReader) (core.Producer, error)

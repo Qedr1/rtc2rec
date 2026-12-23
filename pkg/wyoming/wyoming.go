@@ -4,7 +4,7 @@ import (
 	"net"
 	"net/url"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 func Dial(rawURL string) (core.Producer, error) {

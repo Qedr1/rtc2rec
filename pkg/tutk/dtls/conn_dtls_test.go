@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/tutk"
+	"github.com/Qedr1/rtc2rec/pkg/tutk"
 	"github.com/pion/dtls/v3"
 )
 

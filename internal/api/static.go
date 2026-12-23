@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/AlexxIT/go2rtc/www"
+	"github.com/Qedr1/rtc2rec/www"
 )
 
 func initStatic(staticDir string) {

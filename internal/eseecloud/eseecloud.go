@@ -1,8 +1,8 @@
 package eseecloud
 
 import (
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/pkg/eseecloud"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/pkg/eseecloud"
 )
 
 func Init() {

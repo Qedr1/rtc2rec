@@ -1,6 +1,8 @@
 # www
 
-This folder contains static HTTP and JS content that is embedded into the application during build. An external developer can use it as a basis for integrating go2rtc into their project or for developing a custom web interface for go2rtc.
+rtc2rec embeds the web interface, icons and browser libraries into the Go binary. Building and running the application requires no Node.js installation or CDN access.
+
+To regenerate the bundled libraries and notices in `www/assets/`, run `make npm_install` and `npm run build:assets` from the repository root. Commit the generated files with any dependency changes.
 
 ## HTTP API
 

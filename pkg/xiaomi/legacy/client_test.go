@@ -3,7 +3,7 @@ package legacy
 import (
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/tutk"
+	"github.com/Qedr1/rtc2rec/pkg/tutk"
 )
 
 // Frame layout from the Aqara G2 (lumi.camera.gwagl01) report in issue #2620:

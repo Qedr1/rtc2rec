@@ -5,7 +5,7 @@ import (
 	"io"
 	"math"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 func Header(codec *core.Codec) []byte {

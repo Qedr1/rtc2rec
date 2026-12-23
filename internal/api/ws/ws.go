@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/internal/api"
-	"github.com/AlexxIT/go2rtc/internal/app"
-	"github.com/AlexxIT/go2rtc/pkg/creds"
-	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	"github.com/Qedr1/rtc2rec/internal/api"
+	"github.com/Qedr1/rtc2rec/internal/app"
+	"github.com/Qedr1/rtc2rec/pkg/creds"
+	"github.com/Qedr1/rtc2rec/pkg/xnet/websocket"
 	"github.com/rs/zerolog"
 )
 

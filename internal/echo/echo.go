@@ -6,9 +6,9 @@ import (
 	"os/exec"
 	"slices"
 
-	"github.com/AlexxIT/go2rtc/internal/app"
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/pkg/shell"
+	"github.com/Qedr1/rtc2rec/internal/app"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/pkg/shell"
 )
 
 func Init() {

@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/internal/app"
+	"github.com/Qedr1/rtc2rec/internal/app"
 	"github.com/rs/zerolog"
 )
 

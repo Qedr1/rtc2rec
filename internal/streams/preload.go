@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/probe"
+	"github.com/Qedr1/rtc2rec/pkg/probe"
 )
 
 type Preload struct {

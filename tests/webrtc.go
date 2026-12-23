@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	"github.com/Qedr1/rtc2rec/pkg/xnet/websocket"
 	"github.com/pion/stun/v4"
 	"github.com/pion/turn/v5"
 	pion "github.com/pion/webrtc/v4"

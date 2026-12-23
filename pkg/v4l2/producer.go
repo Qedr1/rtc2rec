@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/h264/annexb"
-	"github.com/AlexxIT/go2rtc/pkg/v4l2/device"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/h264/annexb"
+	"github.com/Qedr1/rtc2rec/pkg/v4l2/device"
 	"github.com/pion/rtp"
 )
 

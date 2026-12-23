@@ -3,8 +3,8 @@ package aac
 import (
 	"encoding/hex"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 	"github.com/pion/rtp"
 )
 

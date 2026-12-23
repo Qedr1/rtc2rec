@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/pkg/ffmpeg"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/pkg/ffmpeg"
 )
 
 func TestParseArgsFile(t *testing.T) {

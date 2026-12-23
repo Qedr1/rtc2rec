@@ -6,11 +6,11 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/format"
-	"github.com/AlexxIT/go2rtc/pkg/nut"
-	"github.com/AlexxIT/go2rtc/pkg/wav"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/format"
+	"github.com/Qedr1/rtc2rec/pkg/nut"
+	"github.com/Qedr1/rtc2rec/pkg/wav"
 	"github.com/mattn/go-isatty"
 )
 

@@ -4,8 +4,8 @@ import (
 	"errors"
 	"io"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/pcm/pipe"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/pcm/pipe"
 )
 
 // NewBackchannel prepares a WAV sink without writing to the transport.

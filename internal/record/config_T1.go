@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/internal/app"
-	"github.com/AlexxIT/go2rtc/pkg/yaml"
+	"github.com/Qedr1/rtc2rec/internal/app"
+	"github.com/Qedr1/rtc2rec/pkg/yaml"
 	yamlv3 "go.yaml.in/yaml/v3"
 )
 

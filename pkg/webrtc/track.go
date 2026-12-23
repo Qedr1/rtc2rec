@@ -3,7 +3,7 @@ package webrtc
 import (
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 	"github.com/pion/rtp"
 	"github.com/pion/webrtc/v4"
 )

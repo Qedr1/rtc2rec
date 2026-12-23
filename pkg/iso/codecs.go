@@ -1,8 +1,8 @@
 package iso
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/flac"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/flac"
 )
 
 func (m *Movie) WriteVideo(codec string, width, height uint16, conf []byte) {

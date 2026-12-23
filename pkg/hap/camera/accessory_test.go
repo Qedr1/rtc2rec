@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/hap"
+	"github.com/Qedr1/rtc2rec/pkg/hap"
 )
 
 func TestNilCharacter(t *testing.T) {

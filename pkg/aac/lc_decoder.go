@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 var (

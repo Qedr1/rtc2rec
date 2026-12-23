@@ -1,12 +1,12 @@
 # Website
 
-The [go2rtc.org](https://go2rtc.org/) website is built with [VitePress](https://github.com/vuejs/vitepress) and published on GitHub Pages.
+The rtc2rec documentation site uses [VitePress](https://github.com/vuejs/vitepress).
 
 - Documentation is generated from `README.md` files in the repository root and module directories.
 - `.vitepress/config.mjs` contains the site configuration.
 - `api.md` integrates the [Scalar](https://github.com/scalar/scalar) API reference into VitePress.
 - `api.data.mjs` pre-renders the API reference from the OpenAPI specification.
-- `public/` contains static files, including the OpenAPI specification, images, icons and the WebTorrent page. These are served from the site root.
+- **public/** supplies the OpenAPI specification and documentation images. The build also copies the manifest, icons and WebTorrent viewer from **www/** in the repository root.
 
 ## Development
 

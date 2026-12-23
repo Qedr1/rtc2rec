@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
 )
 
 const (

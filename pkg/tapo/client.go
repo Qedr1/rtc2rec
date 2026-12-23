@@ -19,11 +19,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/mpegts"
-	"github.com/AlexxIT/go2rtc/pkg/tcp"
-	"github.com/AlexxIT/go2rtc/pkg/transcode"
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/mpegts"
+	"github.com/Qedr1/rtc2rec/pkg/tcp"
+	"github.com/Qedr1/rtc2rec/pkg/transcode"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
 )
 
 // Deprecated: should be rewritten to core.Connection

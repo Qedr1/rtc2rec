@@ -5,7 +5,7 @@ import (
 	"os/exec"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/ffmpeg"
+	"github.com/Qedr1/rtc2rec/pkg/ffmpeg"
 )
 
 var verMu sync.Mutex

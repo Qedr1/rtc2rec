@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/AlexxIT/go2rtc/pkg/webtorrent"
-	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	"github.com/Qedr1/rtc2rec/pkg/webtorrent"
+	"github.com/Qedr1/rtc2rec/pkg/xnet/websocket"
 )
 
 var hashes map[string]map[string]*websocket.Conn

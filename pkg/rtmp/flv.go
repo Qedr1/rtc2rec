@@ -1,7 +1,7 @@
 package rtmp
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/flv"
+	"github.com/Qedr1/rtc2rec/pkg/flv"
 )
 
 func (c *Conn) Producer() (*flv.Producer, error) {

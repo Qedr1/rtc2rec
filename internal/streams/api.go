@@ -3,11 +3,11 @@ package streams
 import (
 	"net/http"
 
-	"github.com/AlexxIT/go2rtc/internal/api"
-	"github.com/AlexxIT/go2rtc/internal/app"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/creds"
-	"github.com/AlexxIT/go2rtc/pkg/probe"
+	"github.com/Qedr1/rtc2rec/internal/api"
+	"github.com/Qedr1/rtc2rec/internal/app"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/creds"
+	"github.com/Qedr1/rtc2rec/pkg/probe"
 )
 
 func apiStreams(w http.ResponseWriter, r *http.Request) {

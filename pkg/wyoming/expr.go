@@ -6,8 +6,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/expr"
-	"github.com/AlexxIT/go2rtc/pkg/wav"
+	"github.com/Qedr1/rtc2rec/pkg/expr"
+	"github.com/Qedr1/rtc2rec/pkg/wav"
 )
 
 type env struct {

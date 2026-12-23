@@ -7,11 +7,11 @@ import (
 	"net"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/h264"
-	"github.com/AlexxIT/go2rtc/pkg/hap/camera"
-	"github.com/AlexxIT/go2rtc/pkg/opus"
-	"github.com/AlexxIT/go2rtc/pkg/srtp"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/h264"
+	"github.com/Qedr1/rtc2rec/pkg/hap/camera"
+	"github.com/Qedr1/rtc2rec/pkg/opus"
+	"github.com/Qedr1/rtc2rec/pkg/srtp"
 	"github.com/pion/rtp"
 )
 

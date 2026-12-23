@@ -24,12 +24,13 @@ async function freeAddress(){
     return address;
 }
 
-async function lab(t, live = false, relay = false) {
+async function lab(t, live = false, relay = false, options = {}) {
     const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'record-'));
     const config = path.join(root, 'camera.yaml');
     const address = await freeAddress();
     const rtsp = relay ? await freeAddress() : '';
     const url = 'http://' + address;
+    const basePath = options.basePath || '';
     let proc;
     const stop = async () => {
         if (proc && proc.exitCode === null && !proc.signalCode) {
@@ -41,8 +42,11 @@ async function lab(t, live = false, relay = false) {
     };
     t.after(async () => { await stop(); fs.rmSync(root,{recursive:true,force:true}); });
     fs.writeFileSync(config, [
-        'api:', '  listen: '+address, 'rtsp:', '  listen: '+JSON.stringify(rtsp), 'webrtc:', '  listen: ""',
+        'api:', '  listen: '+address, '  base_path: '+JSON.stringify(basePath), 'rtsp:', '  listen: '+JSON.stringify(rtsp), 'webrtc:', '  listen: ""',
+        ...(options.localTracker ? ['webtorrent:', '  trackers: ["ws://'+address+basePath+'/api/webtorrent"]'] : []),
+        ...(options.homekit ? ['homekit:', '  a: {}'] : []),
         'streams:', '  a: ffmpeg:virtual?video=testsrc2&size=320x180#video=h264',
+        ...(options.localTracker ? ['  tone: exec:ffmpeg -re -f lavfi -i sine -c:a libopus -rtsp_transport tcp -f rtsp {output}'] : []),
         '  b: ffmpeg:virtual?video=testsrc2&size=320x180#video=h265',
         ...(live ? ['  camera: ${RECORD_RTSP}'] : []),
         ...(live && process.env.RECORD_SECOND ? ['  other: ${RECORD_SECOND}'] : []),
@@ -51,7 +55,7 @@ async function lab(t, live = false, relay = false) {
         ...(live && process.env.RECORD_SECOND_ONVIF ? ['    other:', '      onvif: ${RECORD_SECOND_ONVIF}'] : []), ''
     ].join('\n'),{mode:0o600});
     const call = async (endpoint, body, status = 200, method = body ? 'PUT' : 'GET') => {
-        const response = await fetch(url+'/api/'+endpoint, {
+        const response = await fetch(url+basePath+'/api/'+endpoint, {
             // The lab restarts the server on the same port. Isolate requests across processes.
             method, headers:{Connection:'close'}, body: JSON.stringify(body), signal: AbortSignal.timeout(18000)
         });
@@ -73,7 +77,7 @@ async function lab(t, live = false, relay = false) {
         const browser = process.env.FIREFOX ? await firefox.launch({executablePath:process.env.FIREFOX}) :
             await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',args:['--no-sandbox']});
         t.after(()=>browser.close());
-        return browser.newPage({baseURL:url});
+        return browser.newPage({baseURL:url,proxy:options.proxy});
     };
     const files = (name,dir=root) => fs.existsSync(path.join(dir,name)) ?
         fs.readdirSync(path.join(dir,name),{recursive:true}).filter(n=>n.endsWith('.mp4')).sort().map(n=>path.join(dir,name,n)) : [];

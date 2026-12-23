@@ -1,14 +1,14 @@
 package main
 
 import (
-	"github.com/AlexxIT/go2rtc/internal/api"
-	"github.com/AlexxIT/go2rtc/internal/api/ws"
-	"github.com/AlexxIT/go2rtc/internal/app"
-	"github.com/AlexxIT/go2rtc/internal/ffmpeg"
-	"github.com/AlexxIT/go2rtc/internal/mjpeg"
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/internal/v4l2"
-	"github.com/AlexxIT/go2rtc/pkg/shell"
+	"github.com/Qedr1/rtc2rec/internal/api"
+	"github.com/Qedr1/rtc2rec/internal/api/ws"
+	"github.com/Qedr1/rtc2rec/internal/app"
+	"github.com/Qedr1/rtc2rec/internal/ffmpeg"
+	"github.com/Qedr1/rtc2rec/internal/mjpeg"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/internal/v4l2"
+	"github.com/Qedr1/rtc2rec/pkg/shell"
 )
 
 func main() {

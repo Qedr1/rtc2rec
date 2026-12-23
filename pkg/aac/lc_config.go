@@ -4,8 +4,8 @@ import (
 	"encoding/hex"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 // SameConfig compares the AAC configuration of codecs with matching sample

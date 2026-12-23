@@ -4,7 +4,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/AlexxIT/go2rtc/pkg/mdns"
+	"github.com/Qedr1/rtc2rec/pkg/mdns"
 )
 
 func main() {

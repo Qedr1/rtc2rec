@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"image/jpeg"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/y4m"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/y4m"
 	"github.com/pion/rtp"
 )
 

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"image"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 const FourCC = "YUV4"

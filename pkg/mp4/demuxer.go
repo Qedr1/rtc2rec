@@ -1,11 +1,11 @@
 package mp4
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/aac"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/h264"
-	"github.com/AlexxIT/go2rtc/pkg/h265"
-	"github.com/AlexxIT/go2rtc/pkg/iso"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/h264"
+	"github.com/Qedr1/rtc2rec/pkg/h265"
+	"github.com/Qedr1/rtc2rec/pkg/iso"
 	"github.com/pion/rtp"
 )
 

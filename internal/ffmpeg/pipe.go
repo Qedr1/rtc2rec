@@ -4,9 +4,9 @@ import (
 	"errors"
 	"io"
 
-	"github.com/AlexxIT/go2rtc/internal/exec"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/nut"
+	"github.com/Qedr1/rtc2rec/internal/exec"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/nut"
 )
 
 // openPipeInput attaches a local stream to stdin; exec selects the output transport.

@@ -3,7 +3,7 @@ package aac
 import (
 	"math"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 // JAAD revision 157 parses TNS but does not apply the filter. Its reflection

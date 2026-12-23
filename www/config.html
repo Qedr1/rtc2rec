@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>config - go2rtc</title>
+    <link rel="stylesheet" href="assets/editor_T17.css">
+    <title>config - rtc2rec</title>
     <style>
         html, body {
             height: 100%;
@@ -28,24 +29,16 @@
 </main>
 <div id="config"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs/loader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<script src="assets/yaml_T17.js"></script>
 <script>
-    /* global require, monaco */
-    const monacoRoot = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min';
-
     window.MonacoEnvironment = {
-        getWorkerUrl: function () {
-            return `data:text/javascript;charset=utf-8,${encodeURIComponent(`
-                self.MonacoEnvironment = { baseUrl: '${monacoRoot}/' };
-                importScripts('${monacoRoot}/vs/base/worker/workerMain.js');
-            `)}`;
-        }
+        getWorker: () => new Worker(new URL('assets/worker_T17.js', location.href)),
     };
-
-    require.config({paths: {vs: `${monacoRoot}/vs`}});
-
-    require(['vs/editor/editor.main'], () => {
+</script>
+<script src="assets/editor_T17.js"></script>
+<script>
+    /* global monaco */
+    (() => {
         const container = document.getElementById('config');
         container.textContent = '';
 
@@ -531,7 +524,8 @@
                     window.jsyaml.load(model.getValue());
                 } catch (e) {
                     const mark = (e && e.mark) || {};
-                    const line = typeof mark.line === 'number' ? mark.line + 1 : 1;
+                    // js-yaml can report an unfinished value one line past the end.
+                    const line = Math.min((mark.line || 0) + 1, model.getLineCount());
                     const column = typeof mark.column === 'number' ? mark.column + 1 : 1;
                     const reason = e && e.reason;
                     const messageText = e && e.message;
@@ -1223,7 +1217,7 @@
                 alert(`Unknown error: ${r.statusText} (${r.status})`);
             }
         })();
-    });
+    })();
 </script>
 
 </body>

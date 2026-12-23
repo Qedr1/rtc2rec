@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/mqtt"
+	"github.com/Qedr1/rtc2rec/pkg/mqtt"
 )
 
 type Codec struct {

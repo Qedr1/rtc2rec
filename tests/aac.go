@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/AlexxIT/go2rtc/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
 )
 
 // Compare native AAC-LC decoding against FFmpeg across all standard rates.

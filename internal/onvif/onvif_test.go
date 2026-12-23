@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/internal/rtsp"
-	"github.com/AlexxIT/go2rtc/pkg/onvif"
+	"github.com/Qedr1/rtc2rec/internal/rtsp"
+	"github.com/Qedr1/rtc2rec/pkg/onvif"
 )
 
 func TestMediaURIEscapesStreamName(t *testing.T) {

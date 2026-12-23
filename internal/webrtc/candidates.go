@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/internal/api/ws"
-	"github.com/AlexxIT/go2rtc/pkg/webrtc"
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/internal/api/ws"
+	"github.com/Qedr1/rtc2rec/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
 	pion "github.com/pion/webrtc/v4"
 )
 

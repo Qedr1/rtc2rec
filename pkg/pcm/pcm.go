@@ -1,6 +1,6 @@
 package pcm
 
-import "github.com/AlexxIT/go2rtc/pkg/core"
+import "github.com/Qedr1/rtc2rec/pkg/core"
 
 // StereoToMono averages the two channels of interleaved PCM.
 func StereoToMono(src []int16) []int16 {

@@ -1,8 +1,8 @@
 package transcode
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/pcm"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/pcm"
 )
 
 // MatchMedia selects compatible codecs in either direction, preferring to

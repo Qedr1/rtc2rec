@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	"github.com/Qedr1/rtc2rec/pkg/xnet/websocket"
 	"github.com/google/uuid"
 )
 

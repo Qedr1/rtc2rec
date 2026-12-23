@@ -6,8 +6,8 @@ import (
 	"io"
 	"slices"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/transcode"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/transcode"
 )
 
 // WriteSpeakerHeader writes a metadata-only NUT header. The caller closes

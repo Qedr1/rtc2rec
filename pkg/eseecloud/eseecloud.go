@@ -9,9 +9,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/h264/annexb"
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/h264/annexb"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
 	"github.com/pion/rtp"
 )
 

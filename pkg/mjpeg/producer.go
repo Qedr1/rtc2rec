@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 	"github.com/pion/rtp"
 )
 

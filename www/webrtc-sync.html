@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>webrtc - go2rtc</title>
+    <title>webrtc - rtc2rec</title>
     <style>
         body {
             background-color: black;
@@ -41,7 +41,7 @@
     }
 
     function getCompleteOffer(pc, timeout) {
-        return new Promise((resolve, reject) => {
+        return new Promise(resolve => {
             pc.addEventListener('icegatheringstatechange', () => {
                 if (pc.iceGatheringState === 'complete') resolve(pc.localDescription.sdp);
             });

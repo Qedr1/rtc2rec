@@ -3,9 +3,9 @@ package h265
 import (
 	"encoding/binary"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/h264"
-	"github.com/AlexxIT/go2rtc/pkg/h264/annexb"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/h264"
+	"github.com/Qedr1/rtc2rec/pkg/h264/annexb"
 	"github.com/pion/rtp"
 )
 

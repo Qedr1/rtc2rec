@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/AlexxIT/go2rtc/pkg/hap/tlv8"
+	"github.com/Qedr1/rtc2rec/pkg/hap/tlv8"
 )
 
 // Character - Aqara props order

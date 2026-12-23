@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/internal/api"
+	"github.com/Qedr1/rtc2rec/internal/api"
 )
 
 func Init(bin string) {

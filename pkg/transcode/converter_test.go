@@ -8,8 +8,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/aac"
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 func TestBytes(t *testing.T) {

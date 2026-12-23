@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/creds"
-	"github.com/AlexxIT/go2rtc/pkg/yaml"
+	"github.com/Qedr1/rtc2rec/pkg/creds"
+	"github.com/Qedr1/rtc2rec/pkg/yaml"
 )
 
 func LoadConfig(v any) {

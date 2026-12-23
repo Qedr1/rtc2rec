@@ -10,9 +10,9 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/tutk"
-	"github.com/AlexxIT/go2rtc/pkg/xiaomi/crypto"
-	"github.com/AlexxIT/go2rtc/pkg/xiaomi/miss/cs2"
+	"github.com/Qedr1/rtc2rec/pkg/tutk"
+	"github.com/Qedr1/rtc2rec/pkg/xiaomi/crypto"
+	"github.com/Qedr1/rtc2rec/pkg/xiaomi/miss/cs2"
 )
 
 const (

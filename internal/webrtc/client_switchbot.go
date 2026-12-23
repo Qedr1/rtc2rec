@@ -3,8 +3,8 @@ package webrtc
 import (
 	"net/url"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/webrtc"
 )
 
 func switchbotClient(rawURL string, query url.Values) (core.Producer, error) {

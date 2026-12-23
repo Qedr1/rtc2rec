@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/aac"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/tcp"
-	"github.com/AlexxIT/go2rtc/pkg/transcode"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/tcp"
+	"github.com/Qedr1/rtc2rec/pkg/transcode"
 	"github.com/pion/rtp"
 )
 

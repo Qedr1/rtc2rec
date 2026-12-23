@@ -1,8 +1,8 @@
 package transcode
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/pcm"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/pcm"
 )
 
 // Bytes converts codec payloads to a single PCM, G.711 or G.722 payload.

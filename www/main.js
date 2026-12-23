@@ -1,4 +1,7 @@
 document.head.innerHTML += `
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180x180.png" sizes="180x180">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <style>
     body {
         background-color: white;  /* fix Hass black theme */

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/AlexxIT/go2rtc/pkg/xnet/websocket"
+	"github.com/Qedr1/rtc2rec/pkg/xnet/websocket"
 )
 
 type API struct {

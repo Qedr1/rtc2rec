@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/internal/app"
-	"github.com/AlexxIT/go2rtc/pkg/iso"
-	"github.com/AlexxIT/go2rtc/pkg/mp4"
+	"github.com/Qedr1/rtc2rec/internal/app"
+	"github.com/Qedr1/rtc2rec/pkg/iso"
+	"github.com/Qedr1/rtc2rec/pkg/mp4"
 )
 
 // Accept only decimal arithmetic. Exact fractions prevent roundoff from

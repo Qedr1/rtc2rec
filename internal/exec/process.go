@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/exec"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/exec"
 )
 
 // processOptions enables termination for go2rtc sources. Unlike pkg/exec,

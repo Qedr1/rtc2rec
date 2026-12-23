@@ -9,10 +9,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/pcm"
-	"github.com/AlexxIT/go2rtc/pkg/transcode"
-	"github.com/AlexxIT/go2rtc/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/pcm"
+	"github.com/Qedr1/rtc2rec/pkg/transcode"
+	"github.com/Qedr1/rtc2rec/pkg/webrtc"
 	"github.com/pion/rtp"
 	pion "github.com/pion/webrtc/v4"
 )

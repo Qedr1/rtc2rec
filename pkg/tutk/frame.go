@@ -7,7 +7,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
 )
 
 const (

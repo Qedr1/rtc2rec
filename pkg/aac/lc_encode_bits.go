@@ -5,7 +5,7 @@ import (
 	stdbits "math/bits"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 // Quantize and count the complete access unit.

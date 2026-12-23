@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/pkg/tutk"
+	"github.com/Qedr1/rtc2rec/pkg/tutk"
 )
 
 func main() {

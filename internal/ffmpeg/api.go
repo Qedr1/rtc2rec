@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/AlexxIT/go2rtc/internal/ffmpeg/virtual"
-	"github.com/AlexxIT/go2rtc/internal/streams"
+	"github.com/Qedr1/rtc2rec/internal/ffmpeg/virtual"
+	"github.com/Qedr1/rtc2rec/internal/streams"
 )
 
 func apiFFmpeg(w http.ResponseWriter, r *http.Request) {

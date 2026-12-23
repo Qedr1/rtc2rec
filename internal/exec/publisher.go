@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/exec"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/exec"
 )
 
 // waitPublisher waits for the server to hand over the negotiated producer.

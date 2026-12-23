@@ -1,7 +1,7 @@
 package roborock
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/core"
 )
 
 func (c *Client) GetMedias() []*core.Media {

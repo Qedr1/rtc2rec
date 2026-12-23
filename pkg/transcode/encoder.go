@@ -3,11 +3,11 @@ package transcode
 import (
 	"encoding/binary"
 
-	"github.com/AlexxIT/go2rtc/pkg/aac"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/flac"
-	"github.com/AlexxIT/go2rtc/pkg/g722"
-	"github.com/AlexxIT/go2rtc/pkg/pcm"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/flac"
+	"github.com/Qedr1/rtc2rec/pkg/g722"
+	"github.com/Qedr1/rtc2rec/pkg/pcm"
 )
 
 // newEncoder converts interleaved signed 16-bit PCM to encoded audio.

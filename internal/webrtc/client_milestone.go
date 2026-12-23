@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/webrtc"
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
 	pion "github.com/pion/webrtc/v4"
 )
 

@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/AlexxIT/go2rtc/pkg/onvif"
+	"github.com/Qedr1/rtc2rec/pkg/onvif"
 )
 
 func main() {

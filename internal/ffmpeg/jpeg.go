@@ -6,10 +6,10 @@ import (
 	"net/url"
 	"os/exec"
 
-	"github.com/AlexxIT/go2rtc/internal/ffmpeg/hardware"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/ffmpeg"
-	"github.com/AlexxIT/go2rtc/pkg/shell"
+	"github.com/Qedr1/rtc2rec/internal/ffmpeg/hardware"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/ffmpeg"
+	"github.com/Qedr1/rtc2rec/pkg/shell"
 )
 
 func JPEGWithQuery(b []byte, query url.Values) ([]byte, error) {

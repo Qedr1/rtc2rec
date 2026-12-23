@@ -7,8 +7,8 @@ import (
 	"net"
 	"slices"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/exec"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/exec"
 )
 
 // A connection exposes media and can be stopped independently of its

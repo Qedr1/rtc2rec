@@ -4,8 +4,8 @@ import (
 	"encoding/binary"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
-	"github.com/AlexxIT/go2rtc/pkg/h264/annexb"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/h264/annexb"
 )
 
 type Muxer struct {

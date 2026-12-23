@@ -4,10 +4,10 @@ import (
 	"encoding/hex"
 	"slices"
 
-	"github.com/AlexxIT/go2rtc/pkg/aac"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/h264"
-	"github.com/AlexxIT/go2rtc/pkg/hap/camera"
+	"github.com/Qedr1/rtc2rec/pkg/aac"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/h264"
+	"github.com/Qedr1/rtc2rec/pkg/hap/camera"
 )
 
 var videoCodecs = [...]string{core.CodecH264}

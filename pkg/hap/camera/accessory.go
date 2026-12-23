@@ -1,8 +1,8 @@
 package camera
 
 import (
-	"github.com/AlexxIT/go2rtc/pkg/hap"
-	"github.com/AlexxIT/go2rtc/pkg/hap/tlv8"
+	"github.com/Qedr1/rtc2rec/pkg/hap"
+	"github.com/Qedr1/rtc2rec/pkg/hap/tlv8"
 )
 
 func NewAccessory(manuf, model, name, serial, firmware string) *hap.Accessory {

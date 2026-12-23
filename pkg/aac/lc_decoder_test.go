@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 // Use the shared bit writer to construct raw data blocks.

@@ -14,9 +14,9 @@ import (
 	"time"
 
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/roborock/iot"
-	"github.com/AlexxIT/go2rtc/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/roborock/iot"
+	"github.com/Qedr1/rtc2rec/pkg/webrtc"
 	pion "github.com/pion/webrtc/v4"
 )
 

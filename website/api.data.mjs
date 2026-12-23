@@ -11,6 +11,7 @@ export default {
             layout: 'modern',
             showSidebar: true,
             hideClientButton: true,
+            withDefaultFonts: false,
             hideDarkModeToggle: true,
             showDeveloperTools: 'never',
             darkMode: false,

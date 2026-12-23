@@ -3,7 +3,7 @@ package aac
 import (
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 // A negative edge identifies a leaf; zero is an absent edge. The tables are

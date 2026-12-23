@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/webrtc"
+	"github.com/Qedr1/rtc2rec/pkg/webrtc"
 	"github.com/google/uuid"
 )
 

@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/internal/app"
+	"github.com/Qedr1/rtc2rec/internal/app"
 )
 
 // OutputHandler runs a stream output using stdin and stdout.

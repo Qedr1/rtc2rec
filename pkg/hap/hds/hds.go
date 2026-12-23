@@ -10,10 +10,10 @@ import (
 	"net"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/hap"
-	"github.com/AlexxIT/go2rtc/pkg/hap/chacha20poly1305"
-	"github.com/AlexxIT/go2rtc/pkg/hap/hkdf"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/hap"
+	"github.com/Qedr1/rtc2rec/pkg/hap/chacha20poly1305"
+	"github.com/Qedr1/rtc2rec/pkg/hap/hkdf"
 )
 
 func NewConn(conn net.Conn, key []byte, salt string, controller bool) (*Conn, error) {

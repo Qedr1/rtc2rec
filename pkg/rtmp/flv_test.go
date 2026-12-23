@@ -6,8 +6,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/flv"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/flv"
 )
 
 // A tag with an empty payload fills a buffer of exactly the 15-byte header.

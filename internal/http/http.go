@@ -7,15 +7,15 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/internal/api"
-	"github.com/AlexxIT/go2rtc/internal/streams"
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/format"
-	"github.com/AlexxIT/go2rtc/pkg/hls"
-	"github.com/AlexxIT/go2rtc/pkg/image"
-	"github.com/AlexxIT/go2rtc/pkg/mpjpeg"
-	"github.com/AlexxIT/go2rtc/pkg/pcm"
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/internal/api"
+	"github.com/Qedr1/rtc2rec/internal/streams"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/format"
+	"github.com/Qedr1/rtc2rec/pkg/hls"
+	"github.com/Qedr1/rtc2rec/pkg/image"
+	"github.com/Qedr1/rtc2rec/pkg/mpjpeg"
+	"github.com/Qedr1/rtc2rec/pkg/pcm"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
 )
 
 func Init() {

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/internal/api/ws"
+	"github.com/Qedr1/rtc2rec/internal/api/ws"
 	pion "github.com/pion/webrtc/v4"
 )
 

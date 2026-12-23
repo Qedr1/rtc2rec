@@ -10,7 +10,7 @@ PLATFORM_TARGETS := \
 .NOTPARALLEL: build_all build_release
 
 build:
-	go build -ldflags="-s -w" -trimpath
+	go build -ldflags="-s -w" -trimpath -o go2rtc$(shell go env GOEXE) .
 
 run:
 	go run .

@@ -54,7 +54,7 @@ curl http://192.168.1.123:1984/api/frame.jpeg?src=camera1
 
 Stream as ASCII to Terminal. This format is just for fun. You can boast to your friends that you can stream cameras even to the server console without a GUI.
 
-[![](https://img.youtube.com/vi/sHj_3h_sX7M/mqdefault.jpg)](https://www.youtube.com/watch?v=sHj_3h_sX7M)
+[Watch the demonstration on YouTube](https://www.youtube.com/watch?v=sHj_3h_sX7M)
 
 > The demo video features a combination of several settings for this format with added audio. Of course, the format doesn't support audio out of the box.
 

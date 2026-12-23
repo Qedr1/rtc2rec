@@ -9,10 +9,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/hap"
-	"github.com/AlexxIT/go2rtc/pkg/hap/camera"
-	"github.com/AlexxIT/go2rtc/pkg/hap/hds"
-	"github.com/AlexxIT/go2rtc/pkg/hap/tlv8"
+	"github.com/Qedr1/rtc2rec/pkg/hap"
+	"github.com/Qedr1/rtc2rec/pkg/hap/camera"
+	"github.com/Qedr1/rtc2rec/pkg/hap/hds"
+	"github.com/Qedr1/rtc2rec/pkg/hap/tlv8"
 )
 
 type ServerProxy interface {

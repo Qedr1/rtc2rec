@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/bits"
+	"github.com/Qedr1/rtc2rec/pkg/bits"
 )
 
 func TestLCSpectralEncoding(t *testing.T) {

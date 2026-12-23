@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/probe"
-	"github.com/AlexxIT/go2rtc/pkg/transcode"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/probe"
+	"github.com/Qedr1/rtc2rec/pkg/transcode"
 )
 
 func (s *Stream) AddConsumer(cons core.Consumer) (err error) {

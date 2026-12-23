@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/AlexxIT/go2rtc/pkg/flv/amf"
+	"github.com/Qedr1/rtc2rec/pkg/flv/amf"
 )
 
 const (

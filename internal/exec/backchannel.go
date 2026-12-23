@@ -5,9 +5,9 @@ import (
 	"io"
 	"net/url"
 
-	"github.com/AlexxIT/go2rtc/pkg/nut"
-	"github.com/AlexxIT/go2rtc/pkg/pcm/pipe"
-	"github.com/AlexxIT/go2rtc/pkg/wav"
+	"github.com/Qedr1/rtc2rec/pkg/nut"
+	"github.com/Qedr1/rtc2rec/pkg/pcm/pipe"
+	"github.com/Qedr1/rtc2rec/pkg/wav"
 )
 
 // Legacy backchannels announce their media in the configuration, not stdout.

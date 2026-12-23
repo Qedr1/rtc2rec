@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/flv"
-	"github.com/AlexxIT/go2rtc/pkg/xnet"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/flv"
+	"github.com/Qedr1/rtc2rec/pkg/xnet"
 )
 
 func DialPlay(rawURL string) (*flv.Producer, error) {

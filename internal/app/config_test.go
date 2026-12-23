@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/yaml"
+	"github.com/Qedr1/rtc2rec/pkg/yaml"
 )
 
 func TestParseConfString(t *testing.T) {

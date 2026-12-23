@@ -3,7 +3,7 @@ package ffmpeg
 import (
 	"testing"
 
-	"github.com/AlexxIT/go2rtc/pkg/shell"
+	"github.com/Qedr1/rtc2rec/pkg/shell"
 )
 
 func TestBinWithSpaces(t *testing.T) {

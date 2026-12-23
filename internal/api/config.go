@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/AlexxIT/go2rtc/internal/app"
+	"github.com/Qedr1/rtc2rec/internal/app"
 	"go.yaml.in/yaml/v3"
 )
 

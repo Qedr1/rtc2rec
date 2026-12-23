@@ -6,8 +6,8 @@ import (
 	"io"
 	"time"
 
-	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/iso"
+	"github.com/Qedr1/rtc2rec/pkg/core"
+	"github.com/Qedr1/rtc2rec/pkg/iso"
 )
 
 // Recording reads the one-sample fragments produced by Muxer.GetPayload.

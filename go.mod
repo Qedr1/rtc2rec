@@ -1,4 +1,4 @@
-module github.com/AlexxIT/go2rtc
+module github.com/Qedr1/rtc2rec
 
 go 1.26.0
 
