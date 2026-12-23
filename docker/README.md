@@ -1,96 +1,82 @@
-# Docker
+# rtc2rec in Docker
 
-Images are built automatically via [GitHub Actions](https://github.com/AlexxIT/go2rtc/actions) and published on [Docker Hub](https://hub.docker.com/r/alexxit/go2rtc) and [GitHub Container Registry](https://github.com/AlexxIT/go2rtc/pkgs/container/go2rtc).
+Run [rtc2rec](../README.md) on Linux with the configuration, MP4 archive and logs stored on the host. One image supports amd64, 386, arm/v6, arm/v7, arm64 and riscv64.
 
-## Versions
+The final image is based on **scratch**. It contains a static Go binary with embedded time zone data and a CA certificate bundle. It has no shell, package manager or FFmpeg. Use direct RTSP streams with H.264 or H.265 video. Recording, archive previews and playback work without server-side transcoding. The browser must support the video codec.
 
-- `alexxit/go2rtc:latest` - latest release based on `alpine` (`amd64`, `386`, `arm/v6`, `arm/v7`, `arm64`, `riscv64`) with support for hardware transcoding for Intel iGPU and Raspberry
-- `alexxit/go2rtc:latest-slim` - minimal release based on `alpine` (same architectures as `latest`) without FFmpeg, Python and hardware drivers
-- `alexxit/go2rtc:latest-hardware` - latest release based on `debian 13` (`amd64`) with support for hardware transcoding for Intel iGPU, AMD GPU and NVIDIA GPU
-- `alexxit/go2rtc:latest-rockchip` - latest release based on `debian 12` (`arm64`) with support for hardware transcoding for Rockchip RK35xx
-- `alexxit/go2rtc:master` - latest unstable version based on `alpine`
-- `alexxit/go2rtc:master-slim` - latest unstable version of the slim image
-- `alexxit/go2rtc:master-hardware` - latest unstable version based on `debian 13` (`amd64`)
-- `alexxit/go2rtc:master-rockchip` - latest unstable version based on `debian 12` (`arm64`)
+Use an installation with FFmpeg for stream URLs starting with **ffmpeg:**, transcoding or JPEG snapshots from H.264 and H.265 streams.
 
-## Docker compose
+## Prepare the host
+
+Build from the repository root. Keep the data directory outside the build context so future builds exclude camera credentials, recordings and logs.
+
+```sh
+docker build -f docker/Dockerfile -t rtc2rec:local .
+mkdir -p "$HOME/.local/share/rtc2rec" && cd "$HOME/.local/share/rtc2rec" && mkdir -p config archive logs
+```
+
+Create **config/go2rtc.yaml**. Replace the sample RTSP URL with your camera’s address. For an existing installation, merge these settings into your configuration.
+
+```yaml
+streams:
+  front: rtsp://192.0.2.10:554/stream
+record:
+  root: /archive
+log:
+  output: file:/logs/rtc2rec.log
+  format: text
+```
+
+## Start the recorder
+
+Choose one method. Both examples bind the web interface to the host’s loopback address and use **TZ** for local recording times. Change **Europe/Moscow** to your time zone.
+
+### Docker Compose
+
+Save **compose.yaml** alongside the three directories.
 
 ```yaml
 services:
-  go2rtc:
-    image: alexxit/go2rtc
-    network_mode: host       # important for WebRTC, HomeKit, UDP cameras
-    privileged: true         # only for FFmpeg hardware transcoding
-    restart: unless-stopped  # autorestart on fail or config change from WebUI
-    environment:
-      - TZ=Atlantic/Bermuda  # timezone in logs
-    volumes:
-      - "~/go2rtc:/config"   # folder for go2rtc.yaml file (edit from WebUI)
-```
-
-## Basic Deployment
-
-```bash
-docker run -d \
-  --name go2rtc \
-  --network host \
-  --privileged \
-  --restart unless-stopped \
-  -e TZ=Atlantic/Bermuda \
-  -v ~/go2rtc:/config \
-  alexxit/go2rtc
-```
-
-## Slim Deployment
-
-The slim image contains only go2rtc and a minimal Alpine environment without FFmpeg, Python or hardware drivers.
-
-Additional Alpine packages can be installed at container startup using the `APK_PACKAGES` environment variable.
-
-```yaml
-services:
-  go2rtc:
-    image: alexxit/go2rtc:latest-slim
-    network_mode: host
+  rtc2rec:
+    image: rtc2rec:local
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:1984:1984"
     environment:
-      - TZ=Atlantic/Bermuda
-      - APK_PACKAGES=ffmpeg curl
+      TZ: Europe/Moscow
     volumes:
-      - "~/go2rtc:/config"
+      - ./config:/config
+      - ./archive:/archive
+      - ./logs:/logs
 ```
 
-Examples of optional packages:
-
-- `ffmpeg` - audio and video transcoding
-- `ffplay` - audio playback
-- `python3 py3-pip` - Python scripts
-- `bash curl jq` - shell scripting and HTTP requests
-- `ffmpeg libva-intel-driver` - hardware transcoding for older Intel GPUs
-- `ffmpeg intel-media-driver` - hardware transcoding for newer Intel GPUs
-- `ffmpeg mesa-va-gallium` - hardware transcoding for AMD GPUs
-- `font-droid` - FFmpeg drawtext filter
-- `alsa-plugins-pulse` - ALSA PulseAudio support
-
-For Intel and AMD hardware transcoding, expose the GPU devices to the container:
-
-```yaml
-devices:
-  - /dev/dri:/dev/dri
+```sh
+docker compose up -d
 ```
 
-Downloaded APK packages are cached in `/config/.apk-cache` and can be reused when the container is recreated. Package installation requires root permissions, a writable filesystem and may require Internet access. Omit `APK_PACKAGES` if no additional packages are needed.
+### Docker Run
 
-## Deployment with GPU Acceleration
-
-```bash
-docker run -d \
-  --name go2rtc \
-  --network host \
-  --privileged \
+```sh
+docker run -d --name rtc2rec \
   --restart unless-stopped \
-  -e TZ=Atlantic/Bermuda \
-  --gpus all \
-  -v ~/go2rtc:/config \
-  alexxit/go2rtc:latest-hardware
+  -p 127.0.0.1:1984:1984 \
+  -e TZ=Europe/Moscow \
+  -v "$PWD/config:/config" \
+  -v "$PWD/archive:/archive" \
+  -v "$PWD/logs:/logs" \
+  rtc2rec:local
 ```
+
+Open [the home page](http://127.0.0.1:1984/) on the host. Select **Full record** for the camera, then open **records** to browse the archive. For ONVIF motion recording, see [recording settings](../README.md#recorder).
+
+## Host files and logs
+
+Keep all three directories writable by the container and reuse them when recreating it. Changes made in the web interface persist in **config/go2rtc.yaml**. Set **Archive root** to **/archive** inside the container so recordings go to **./archive** on the host.
+
+Follow the application log from the host. If the file is missing, check write permissions on **./logs**. When the file cannot be opened, rtc2rec keeps application logs in memory only.
+
+```sh
+tail -F ./logs/rtc2rec.log
+```
+
+rtc2rec appends to this file across container restarts. If you rotate logs on the host, restart the container after renaming the file so rtc2rec opens a new one. To use Docker’s log driver instead, remove **log.output** and restart the container. The default destination is standard error.
