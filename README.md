@@ -65,7 +65,7 @@ To start recording, set the archive folder and choose a mode for each camera. To
 
 ### Recording settings
 
-1. Open **Record** in the top menu (**/record.html**). Set **Archive root** to an absolute path that rtc2rec can write to. Changing this path leaves existing clips in their original folder.
+1. Open **Config** in the top menu (**/config.html**) and expand **Recording settings**. Set **Archive root** to an absolute path that rtc2rec can write to. Changing this path leaves existing clips in their original folder.
 2. Review the [retention period](#retention), file duration and motion intervals. Select **Save defaults**.
 3. Select **Configure** next to a camera and choose a [recording mode](#recording-modes-and-status). Leave interval fields blank to inherit the defaults or enter values for this camera. Select **Save camera**.
 
@@ -89,7 +89,7 @@ The read-only badge updates about once a second. **Saving** means a change is pe
 
 ### Retention
 
-On the **Record** page, **Retention (hours)** sets one limit for all cameras. The default is **24\*7** (168 hours, or 7 days). The screenshot above shows **336** hours (14 days).
+Under **Config** → **Recording settings**, **Retention (hours)** sets one limit for all cameras. The default is **24\*7** (168 hours, or 7 days). The screenshot above shows **336** hours (14 days).
 
 Enter a number or an expression such as **24\*30**. The field accepts parentheses and previews the result in hours and days. Enter **0** to disable automatic cleanup. Apply the change with **Save defaults**. Changing retention alone does not interrupt recording.
 

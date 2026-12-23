@@ -128,15 +128,6 @@ body:has(#login:not([hidden])) > video { visibility: hidden }
 .probe { position: fixed; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none }
 
 /* Native video controls with the archive timeline and download overlay. */
-dialog {
-    width: min(1100px, 94vw);
-    padding: 0;
-    background: var(--video);
-    color: var(--text);
-    border: none;
-    border-radius: var(--panel-radius);
-}
-dialog::backdrop { background: #020a16d9 }
 dialog video-stream { height: min(72vh, 65vw) }
 dialog .info { right: 64px }
 dialog .status { position: absolute; top: 44px }

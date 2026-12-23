@@ -50,7 +50,7 @@ for (const prefix of ['', '/cams']) {
 
 test('other UI pages load without external HTTP requests', async t => {
     const {p, base} = await local(t, '/cams');
-    for (const route of ['add', 'log', 'record', 'records_T3', 'webrtc', 'webrtc-mic', 'webrtc-sync']) {
+    for (const route of ['config', 'log', 'records_T3', 'webrtc', 'webrtc-mic', 'webrtc-sync']) {
         const response = await p.goto(base + route + '.html?src=a&media=video', {waitUntil:'domcontentloaded'});
         assert.equal(response.status(), 200);
         assert.match(await p.title(), /rtc2rec$/);
@@ -58,9 +58,10 @@ test('other UI pages load without external HTTP requests', async t => {
 });
 
 test('configuration editor loads local YAML support and worker', async t => {
-    const {p, base} = await local(t, '/cams');
+    const {p, base} = await local(t, '/cams', {username:'admin',localAuth:true});
     const worker = p.waitForEvent('worker');
     await p.goto(base + 'config.html');
+    await p.locator('#file summary').click();
     await p.waitForFunction(() => window.monaco?.editor.getModels()[0]?.getValue().includes('streams:'));
     assert.equal(new URL((await worker).url()).origin, new URL(base).origin);
     await p.evaluate(() => monaco.editor.getModels()[0].setValue('streams: ['));
@@ -73,7 +74,8 @@ test('configuration editor loads local YAML support and worker', async t => {
 
 test('local network graph', async t => {
     const {p, base} = await local(t);
-    await p.goto(base + 'net.html');
+    await p.goto(base);
+    await p.getByRole('button',{name:'Map'}).click();
     await p.locator('#network canvas').waitFor();
 });
 

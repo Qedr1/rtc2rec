@@ -112,3 +112,20 @@ test('cams: open actions, select cameras, record and confirm deletion',async t=>
     await start();
     assert.deepEqual(Object.keys(await call('streams')),['b']);
 });
+
+test('cams: add a temporary stream from Config and see it under Recording settings',async t=>{
+    const {page,call}=await lab(t);
+    const p=await page();
+    p.setDefaultTimeout(7500);
+    await p.goto('/config.html?src=a');
+    await p.locator('#camera').waitFor();
+    assert.equal(await p.locator('#title').innerText(),'a');
+    await p.locator('#add summary').click();
+    await p.locator('#stream').click();
+    await p.locator('#stream-form [name=name]').fill('camera25');
+    await p.locator('#stream-form [name=src]').fill('ffmpeg:virtual?video=testsrc2&size=320x180#video=h264');
+    p.once('dialog',d=>d.accept());
+    await p.locator('#stream-form button').click();
+    await p.locator('tr[data-id=camera25]').waitFor();
+    assert.ok((await call('streams')).camera25);
+});

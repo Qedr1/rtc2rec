@@ -1,8 +1,9 @@
-.controls, .modes, .camera, .name, .actions, .settings, .controls button {
+.controls, .camera-heading, .modes, .camera, .name, .actions, .settings, .controls button {
     display: flex;
     align-items: center;
 }
 .controls { gap: 20px; flex-wrap: wrap }
+.camera-heading { gap: 10px }
 .controls .all {
     font-size: 23px;
     font-weight: 700;
@@ -26,16 +27,7 @@
 .modes span { color: var(--muted) }
 .controls button { gap: 8px; text-transform: capitalize }
 
-main svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.controls svg { fill: currentColor; stroke-width: 1.5 }
+.controls .primary svg { fill: currentColor; stroke-width: 1.5 }
 
 #streams {
     display: grid;
@@ -81,7 +73,7 @@ article:has(.viewer:checked) { background: var(--selected) }
 }
 .name a:hover { color: var(--accent) }
 .actions { margin: 10px -6px 9px; gap: 12px; flex-wrap: wrap }
-.actions > * {
+.actions > *, .controls #map {
     color: var(--icon);
     border-radius: var(--radius);
     width: 36px;
@@ -89,9 +81,9 @@ article:has(.viewer:checked) { background: var(--selected) }
     display: grid;
     place-items: center;
 }
-.actions svg { width: 24px; height: 24px; stroke-width: 1.65 }
+.actions svg, #map svg { width: 24px; height: 24px; stroke-width: 1.65 }
 .actions a:first-child { color: var(--accent) }
-.actions a:hover { color: var(--accent); background: var(--hover) }
+.actions a:hover, .controls #map:hover { color: var(--accent); background: var(--hover) }
 .actions button { min-height: 36px; margin-left: auto; background: none; color: var(--danger); border: none; padding: 0 }
 .actions button:hover { background: var(--error-bg); color: var(--danger) }
 
@@ -111,16 +103,31 @@ article:has(.viewer:checked) { background: var(--selected) }
     .controls .all { padding-left: 0 }
 }
 @media (max-width: 720px) {
-    .controls { gap: 6px; justify-content: space-between }
+    .controls, .camera-heading { gap: 6px }
     .controls .all { font-size: 21px }
     .controls button { height: 36px; padding: 0 15px }
-    .modes { order: 3; flex: 1 0 100%; justify-content: space-between }
+    .modes { flex: 1 0 100%; justify-content: space-between }
     #streams { gap: 12px }
     .actions { gap: 10px; margin-block: 8px }
 }
 @media (max-width: 370px) {
+    .controls .primary { padding-inline: 9px; gap: 5px }
     article { padding-inline: 12px }
     .settings { column-gap: 12px }
     .modes { gap: 6px }
     .actions { gap: 6px }
+}
+
+#map { border: none; padding: 0; min-height: 36px; background: transparent }
+#map-dialog { background: var(--bg); border: 1px solid var(--edge) }
+#map-dialog .toolbar { padding: 10px 16px; background: var(--panel) }
+#map-dialog button { margin-left: auto; font-size: 22px; line-height: 1; padding: 0; width: 40px }
+#network { height: min(74vh, 780px); height: min(74dvh, 780px); overflow: hidden }
+#network .vis-tooltip {
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
 }

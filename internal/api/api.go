@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/tls"
@@ -225,6 +226,8 @@ func isLoopback(remoteAddr string) bool {
 
 var noauthPrefixes []string
 
+type adminKey struct{}
+
 func middlewareAuth(username, password string, localAuth bool, next http.Handler) http.Handler {
 	// We use ConstantTimeCompare and Sum256 to prevent an attacker from guessing the password length.
 	// https://github.com/AlexxIT/go2rtc/pull/2693
@@ -239,18 +242,22 @@ func middlewareAuth(username, password string, localAuth bool, next http.Handler
 			}
 		}
 
-		if localAuth || !isLoopback(r.RemoteAddr) {
-			gotAuthHash := sha256.Sum256([]byte(r.Header.Get("Authorization")))
-			if subtle.ConstantTimeCompare(gotAuthHash[:], wantAuthHash[:]) != 1 {
-				w.Header().Set("Www-Authenticate", `Basic realm="go2rtc"`)
-				http.Error(w, "Unauthorized", http.StatusUnauthorized)
-				return
+		// Local access can skip the challenge, but never proves an admin login.
+		gotAuthHash := sha256.Sum256([]byte(r.Header.Get("Authorization")))
+		if subtle.ConstantTimeCompare(gotAuthHash[:], wantAuthHash[:]) == 1 {
+			if username == "admin" {
+				r = r.WithContext(context.WithValue(r.Context(), adminKey{}, true))
 			}
+		} else if localAuth || !isLoopback(r.RemoteAddr) {
+			w.Header().Set("Www-Authenticate", `Basic realm="go2rtc"`)
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
 		}
 
 		next.ServeHTTP(w, r)
 	})
 }
+
 func middlewareCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")

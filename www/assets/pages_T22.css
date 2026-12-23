@@ -25,25 +25,59 @@ main .error { color: var(--error) }
     td[data-label]::before { content: attr(data-label); color: var(--muted) }
 }
 
+/* Config modules */
+.settings-page { gap: 12px }
+.settings-page details { min-width: 0 }
+.settings-page summary {
+    gap: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--panel-radius);
+}
+.settings-page summary::-webkit-details-marker { display: none }
+.settings-page summary svg { color: var(--accent); width: 23px; height: 23px }
+.settings-page summary:hover { background: var(--hover) }
+.settings-page details[open] > summary::after { transform: rotate(225deg); margin-top: 4px }
+.settings-page details[open] { border-color: var(--outline) }
+.settings-page details[open] > summary { border-bottom: 1px solid var(--edge) }
+.record, .sources {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space);
+    gap: var(--space);
+    background: var(--field);
+    border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+}
+.record > *, .sources > * { min-width: 0 }
+#file > .toolbar { padding: 12px var(--space) }
+#config { height: max(300px, 65vh); overflow: hidden; border-radius: 0 0 var(--panel-radius) var(--panel-radius) }
+@media (max-width: 720px) {
+    .record, .sources { padding: 8px }
+    .settings-page summary { font-size: 16px }
+}
+
 /* Source discovery */
 .sources { gap: 10px }
-.sources > button {
+.settings-page summary, .sources > button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 18px;
+    padding: 16px;
     text-align: left;
 }
-.sources > button::after {
+.settings-page summary::after, .sources > button::after {
     content: "";
     width: 7px;
     height: 7px;
     border: solid var(--accent);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
-    margin: -4px 3px 0 12px;
+    margin: -4px 3px 0 auto;
+    flex: none;
 }
-.sources > button[aria-expanded=true] {
+.settings-page details[open] > summary, .sources > button[aria-expanded=true] {
     color: var(--accent);
     background: var(--selected);
     border-radius: var(--panel-radius) var(--panel-radius) 0 0;
@@ -117,19 +151,6 @@ main .error { color: var(--error) }
     #log td { padding: 2px 0 }
 }
 
-/* Keep editor and canvas dimensions in sync with the space below the header. */
-.workspace { display: flex; flex-direction: column; height: 100vh; height: 100dvh }
-.workspace main { padding-block: 12px }
-#config, #network { flex: 1; min-height: 200px; min-width: 0; overflow: hidden }
-#config { border-top: 1px solid var(--edge) }
-#network .vis-tooltip {
-    color: var(--text);
-    background: var(--panel);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius);
-    padding: 8px 12px;
-    box-shadow: var(--shadow);
-}
 .toolbar button[aria-pressed=true] {
     background: var(--selected);
     color: var(--accent);

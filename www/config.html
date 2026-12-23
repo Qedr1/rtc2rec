@@ -3,33 +3,857 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="assets/editor_T17.css">
     <title>Config - rtc2rec</title>
     <link rel="stylesheet" href="assets/theme_T22.css">
     <link rel="stylesheet" href="assets/pages_T22.css">
 </head>
-<body class="workspace">
-
+<body>
 <script src="main.js"></script>
 
-<main>
-    <div class="toolbar">
-        <button id="save" class="primary">Save & Restart</button>
-        <button id="suggest" title="ctrl + space">Suggest</button>
-    </div>
-</main>
-<div id="config"></div>
+<main class="settings-page">
+    <details class="panel" id="recording">
+        <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg>
+            Recording settings
+        </summary>
+        <div class="record">
+            <form id="defaults" class="panel">
+                <label class="wide">Archive root<input id="root" type="text" required placeholder="/mnt/4tb/cam" pattern="/.*"></label>
+                <div class="wide hint">Files are stored in a separate folder for each stream. Changing the root leaves existing recordings in place.</div>
+                <div class="wide">
+                    <label for="retention">Retention (hours)</label>
+                    <input id="retention" type="text" required maxlength="128" aria-describedby="retention-preview retention-help">
+                    <div id="retention-preview" aria-live="polite"></div>
+                    <small id="retention-help">Every hour, recordings older than this limit are deleted for all cameras. Enter 24*7 for a week or 0 to disable cleanup.</small>
+                </div>
+                <div class="wide toolbar"><button type="submit">Save defaults</button><output role="status"></output></div>
+            </form>
+            <h2>Cameras</h2>
+            <table class="panel">
+                <thead><tr><th>Stream</th><th>Mode</th><th>ONVIF</th><th>Status</th><th>Settings</th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <section hidden>
+                <h2 id="title"></h2>
+                <form id="camera" class="panel">
+                    <label>Mode<select id="mode">
+                        <option value="off">Off</option>
+                        <option value="full">Full record</option>
+                        <option value="motion" hidden disabled>Motion detect only</option>
+                    </select></label>
+                    <div class="wide hint">Blank intervals inherit the defaults shown in each field.</div>
+                    <div class="wide toolbar"><button type="button" id="inherit">Use default intervals</button></div>
+                    <label class="wide">ONVIF address<input type="text" id="address" placeholder="Enter host:port"></label>
+                    <label>Username<input id="user" type="text" autocomplete="off"></label>
+                    <label>Password<input id="password" type="password" autocomplete="new-password"></label>
+                    <button type="button" id="reuse">Use stream credentials</button>
+                    <div class="wide hint" id="credential-note"></div>
+                    <div class="wide toolbar">
+                        <button type="submit">Save camera</button>
+                        <button type="button" id="probe">Probe saved settings</button>
+                        <output role="status"></output>
+                    </div>
+                </form>
+                <pre id="probe-result"></pre>
+            </section>
+        </div>
+    </details>
 
-<script src="assets/yaml_T17.js"></script>
+    <details class="panel" id="file" hidden>
+        <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7l-5-5v5h5 M9 12h6 M9 16h4"/></svg>
+            Configuration file
+        </summary>
+        <div class="toolbar">
+            <button id="save" class="primary" disabled>Save &amp; Restart</button>
+            <button id="suggest" title="ctrl + space" disabled>Suggest</button>
+            <output id="file-status" role="status"></output>
+        </div>
+        <div id="config"></div>
+    </details>
+
+    <details class="panel" id="add">
+        <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10v12H3z M13 11l7-3v10l-7-3 M16 4h6 M19 1v6"/></svg>
+            Add a camera
+        </summary>
+        <div class="sources">
+            <button class="panel" aria-expanded="false" id="stream">Temporary stream</button>
+            <div class="panel" hidden>
+                <form id="stream-form">
+                    <input type="text" name="name" placeholder="name">
+                    <input type="text" name="src" placeholder="url" required size="30">
+                    <button type="submit">add</button>
+                </form>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="alsa">ALSA (Linux audio)</button>
+            <div class="panel" hidden>
+                <table id="alsa-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="homekit">Apple HomeKit</button>
+            <div class="panel" hidden>
+                <form id="homekit-pair">
+                    <input type="text" name="id" placeholder="stream id" required>
+                    <input type="text" name="src" placeholder="src" required size="30">
+                    <input type="text" name="pin" placeholder="pin" required size="10">
+                    <button type="submit">pair</button>
+                </form>
+                <form id="homekit-unpair">
+                    <input type="text" name="id" placeholder="stream id" required>
+                    <button type="submit">unpair</button>
+                </form>
+                <table id="homekit-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="dvrip">DVRIP</button>
+            <div class="panel" hidden>
+                <table id="dvrip-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="devices">FFmpeg Devices (USB)</button>
+            <div class="panel" hidden>
+                <table id="devices-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="hardware">FFmpeg Hardware</button>
+            <div class="panel" hidden>
+                <table id="hardware-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="nest">Google Nest</button>
+            <div class="panel" hidden>
+                <form id="nest-form">
+                    <input type="text" name="client_id" placeholder="client_id" required>
+                    <input type="text" name="client_secret" placeholder="client_secret" required>
+                    <input type="text" name="refresh_token" placeholder="refresh_token" required>
+                    <input type="text" name="project_id" placeholder="project_id" required>
+                    <button type="submit">login</button>
+                </form>
+                <table id="nest-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="gopro">GoPro</button>
+            <div class="panel" hidden>
+                <table id="gopro-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="hass">Home Assistant</button>
+            <div class="panel" hidden>
+                <table id="hass-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="onvif">ONVIF</button>
+            <div class="panel" hidden>
+                <form id="onvif-form">
+                    <input type="text" name="src" placeholder="onvif://user:pass@192.168.1.123:80" required size="30">
+                    <button type="submit">test</button>
+                </form>
+                <table id="onvif-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="ring">Ring</button>
+            <div class="panel" hidden>
+                <form id="ring-credentials-form">
+                    <input type="email" name="email" placeholder="email" required>
+                    <input type="password" name="password" placeholder="password" required>
+                    <div id="tfa-field" hidden>
+                        <input type="text" name="code" placeholder="2FA code">
+                        <div id="tfa-prompt"></div>
+                    </div>
+                    <button type="submit">login</button>
+                </form>
+                <form id="ring-token-form">
+                    <input type="text" name="refresh_token" placeholder="refresh_token" required>
+                    <button type="submit">login</button>
+                </form>
+                <table id="ring-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="tuya">Tuya</button>
+            <div class="panel" hidden>
+                <form id="tuya-credentials-form">
+                    <select name="region" required>
+                        <option value="protect-eu.ismartlife.me">EU Central</option>
+                        <option value="protect-we.ismartlife.me">EU East</option>
+                        <option value="protect-us.ismartlife.me">US West</option>
+                        <option value="protect-ue.ismartlife.me">US East</option>
+                        <option value="protect.ismartlife.me">China</option>
+                        <option value="protect-in.ismartlife.me">India</option>
+                        <option value="protect-sg.ismartlife.me">Singapore</option>
+                    </select>
+                    <input type="email" name="email" placeholder="email" required>
+                    <input type="password" name="password" placeholder="password" required>
+                    <button type="submit">login</button>
+                </form>
+                <table id="tuya-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="roborock">Roborock</button>
+            <div class="panel" hidden>
+                <form id="roborock-form">
+                    <input type="text" name="username" placeholder="username" required>
+                    <input type="password" name="password" placeholder="password" required>
+                    <button type="submit">login</button>
+                </form>
+                <table id="roborock-table">
+                </table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="v4l2">V4L2 (Linux video)</button>
+            <div class="panel" hidden>
+                <table id="v4l2-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="wyze">Wyze</button>
+            <div class="panel" hidden>
+                <p class="hint">
+                    API Key required: <a href="https://support.wyze.com/hc/en-us/articles/16129834216731" target="_blank">Get your API Key</a>
+                </p>
+                <form id="wyze-login-form">
+                    <input type="text" name="api_id" placeholder="API ID" required size="20">
+                    <input type="text" name="api_key" placeholder="API Key" required size="36">
+                    <input type="email" name="email" placeholder="email" required>
+                    <input type="password" name="password" placeholder="password" required>
+                    <button type="submit">login</button>
+                </form>
+                <form id="wyze-devices-form">
+                    <select id="wyze-id" name="id" required></select>
+                    <button type="submit">load devices</button>
+                </form>
+                <table id="wyze-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="xiaomi">Xiaomi</button>
+            <div class="panel" hidden>
+                <form id="xiaomi-login-form">
+                    <input type="text" name="username" placeholder="username" required>
+                    <input type="password" name="password" placeholder="password" required>
+                    <button type="submit">login</button>
+                </form>
+                <form id="xiaomi-captcha-form">
+                    <img id="xiaomi-captcha">
+                    <input type="text" name="captcha" placeholder="captcha" required size="10">
+                    <button type="submit">send</button>
+                </form>
+                <form id="xiaomi-verify-form">
+                    <label id="xiaomi-verify"></label>
+                    <input type="text" name="verify" placeholder="verify" required size="10">
+                    <button type="submit">send</button>
+                </form>
+                <form id="xiaomi-devices-form">
+                    <select id="xiaomi-id" name="id" required></select>
+                    <select name="region" required>
+                        <option value="cn">China</option>
+                        <option value="de">Europe</option>
+                        <option value="i2">India</option>
+                        <option value="ru">Russia</option>
+                        <option value="sg">Singapore</option>
+                        <option value="tw">Taiwan</option>
+                        <option value="us">United States</option>
+                    </select>
+                    <button type="submit">load devices</button>
+                </form>
+                <table id="xiaomi-table"></table>
+            </div>
+
+            <button class="panel" aria-expanded="false" id="webtorrent">WebTorrent Shares</button>
+            <div class="panel" hidden>
+                <table id="webtorrent-table"></table>
+            </div>
+        </div>
+    </details>
+</main>
+
 <script>
-    window.MonacoEnvironment = {
-        getWorker: () => new Worker(new URL('assets/worker_T17.js', location.href)),
-    };
+    function configRequest(url, options = {}) {
+        return fetch(url, {cache:'no-store', signal:AbortSignal.timeout(10000), ...options});
+    }
 </script>
-<script src="assets/editor_T17.js"></script>
+
+<script type="module">
+    const $ = id => document.getElementById(id);
+    const recording = $('recording');
+    const defaults = $('defaults');
+    const camera = $('camera');
+    const fields = [
+        ['segment', 'File duration (minutes)', 60],
+        ['prebuffer', 'Before motion (seconds)', 1],
+        ['postbuffer', 'After last motion (seconds)', 1]
+    ];
+    const modes = new Map(Array.from($('mode').options, o => [o.value, o.textContent]));
+    const rows = new Map();
+    let selected = new URLSearchParams(location.search).get('src');
+    let active = null;
+    let states = {};
+    let globals;
+    let revision = 0;
+    let inheritCredentials = false;
+    let loadedAddress;
+
+    for (const [key, text, unit] of fields) {
+        for (const form of [defaults, camera]) {
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.id = (form === defaults ? '' : 'camera-') + key;
+            input.min = key === 'prebuffer' ? '0' : String(1 / unit);
+            input.step = 'any';
+            input.required = form === defaults;
+            label.append(text, input);
+            form.insertBefore(label, form.querySelector('.toolbar'));
+        }
+    }
+
+    function seconds(value) {
+        let n = 0;
+        for (const [,number,unit] of value.matchAll(/([\d.]+)(h|m(?!s)|s|ms|us|µs|ns)/g)) {
+            n += Number(number) * ({h:3600,m:60,s:1,ms:0.001,us:0.000001,'µs':0.000001,ns:1e-9})[unit];
+        }
+        return n;
+    }
+
+    function intervals(prefix) {
+        const data = {};
+        for (const [key, , unit] of fields) {
+            const value = $(prefix + key).value;
+            data[key] = value ? (unit === 60 ? value + 'm' : value + 's') : '';
+        }
+        return data;
+    }
+
+    function message(form, value, error = false) {
+        const output = form.querySelector('output');
+        output.textContent = value;
+        output.classList.toggle('error', error);
+    }
+
+    async function request(path, data) {
+        const response = await configRequest('api/' + path, data ? {
+            method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+        } : {});
+        if (!response.ok) throw Error(await response.text() || response.statusText);
+        return response.json();
+    }
+
+    const retention = $('retention');
+    const preview = $('retention-preview');
+    async function previewRetention() {
+        const value = retention.value;
+        preview.textContent = '';
+        try {
+            const {hours} = await request('record/config?retention=' + encodeURIComponent(value));
+            if (value !== retention.value) return;
+            const days = Number((hours / 24).toPrecision(6));
+            preview.classList.remove('error');
+            preview.textContent = hours === 0 ? 'Cleanup disabled' :
+                hours + (hours === 1 ? ' hour' : ' hours') + ' (' + days + (days === 1 ? ' day)' : ' days)');
+        } catch (e) {
+            if (value !== retention.value) return;
+            preview.textContent = e.message;
+            preview.classList.add('error');
+        }
+    }
+    retention.oninput = previewRetention;
+
+    function updateMotion(state) {
+        const option = $('mode').querySelector('[value=motion]');
+        option.hidden = option.disabled = !state.motion_available;
+        if (option.disabled && $('mode').value === 'motion') $('mode').value = state.mode;
+    }
+
+    function configure(name) {
+        selected = name;
+        active = name;
+        const state = states[name];
+        camera.reset();
+        inheritCredentials = false;
+        $('title').textContent = name;
+        $('mode').value = state.mode;
+        updateMotion(state);
+        loadedAddress = $('address').value = state.onvif.replace(/^onvif:\/\//, '');
+        for (const [key, , unit] of fields) {
+            const input = $('camera-' + key);
+            input.placeholder = seconds(globals[key]) / unit;
+            input.value = state[key] ? seconds(state[key]) / unit : '';
+        }
+        $('credential-note').textContent = 'Leave credentials blank to keep saved credentials for this address. Stream credentials apply only to the same host.';
+        $('probe-result').textContent = '';
+        message(camera, '');
+        camera.parentElement.hidden = false;
+    }
+
+    function render(data) {
+        states = data;
+        for (const [name, state] of Object.entries(data)) {
+            let tr = rows.get(name);
+            if (!tr) {
+                tr = recording.querySelector('tbody').insertRow();
+                rows.set(name, tr);
+                tr.dataset.id = name;
+                tr.insertCell().textContent = name;
+                const headers = tr.closest('table').tHead.rows[0].cells;
+                for (let i = 1; i < headers.length - 1; i++) tr.insertCell().dataset.label = headers[i].textContent;
+                const button = document.createElement('button');
+                button.textContent = 'Configure';
+                button.onclick = () => {
+                    configure(name);
+                    camera.scrollIntoView({block:'nearest'});
+                };
+                tr.insertCell().append(button);
+            }
+            tr.cells[1].textContent = modes.get(state.mode);
+            tr.cells[2].textContent = state.onvif_error || state.onvif_state;
+            tr.cells[2].classList.toggle('error', !!state.onvif_error);
+            tr.cells[2].dataset.state = state.onvif_state;
+            const badge = document.createElement('span');
+            badge.className = 'record-state';
+            badge.dataset.state = state.error ? 'error' : state.state;
+            badge.textContent = state.error || state.state;
+            const detail = document.createElement('small');
+            detail.textContent = [state.file, state.last_motion && 'Last motion ' + new Date(state.last_motion).toLocaleString()].filter(Boolean).join('\n');
+            tr.cells[3].replaceChildren(badge, detail);
+        }
+        for (const [name, tr] of rows) {
+            if (!Object.hasOwn(data, name)) {
+                tr.remove();
+                rows.delete(name);
+                if (active === name) {
+                    active = selected = null;
+                    camera.parentElement.hidden = true;
+                }
+            }
+        }
+        if (active) updateMotion(data[active]);
+        else if (rows.has(selected)) configure(selected);
+    }
+
+    async function refresh() {
+        const token = ++revision;
+        const data = await request('record?probe');
+        if (token === revision) render(data);
+    }
+
+    let timer;
+    let polling = false;
+    async function poll() {
+        clearTimeout(timer);
+        if (!recording.open || polling) return;
+        polling = true;
+        try {
+            if (!globals) {
+                globals = await request('record/config');
+                $('root').value = globals.root;
+                retention.value = globals.retention;
+                previewRetention();
+                for (const [key, , unit] of fields) $(key).value = seconds(globals[key]) / unit;
+            }
+            await refresh();
+        } catch (e) {
+            message(defaults, e.message, true);
+        } finally {
+            polling = false;
+            if (recording.open) timer = setTimeout(poll, 1500);
+        }
+    }
+
+    $('inherit').onclick = () => {
+        for (const [key] of fields) $('camera-' + key).value = '';
+    };
+    $('reuse').onclick = () => {
+        inheritCredentials = true;
+        $('user').value = $('password').value = '';
+        $('credential-note').textContent = 'Stream credentials will be used on save.';
+    };
+
+    for (const form of [defaults, camera]) {
+        form.onsubmit = async ev => {
+            ev.preventDefault();
+            const name = active;
+            const button = form.querySelector('button[type=submit]');
+            button.disabled = true;
+            message(form, 'Saving…');
+            try {
+                if (form === defaults) {
+                    globals = await request('record/config', {root:$('root').value, retention:retention.value, ...intervals('')});
+                    for (const [key, , unit] of fields) $('camera-' + key).placeholder = seconds(globals[key]) / unit;
+                } else {
+                    const addr = $('address').value.trim().replace(/^onvif:\/\//, '');
+                    const body = {mode:$('mode').value, ...intervals('camera-')};
+                    // Bind new credentials to the address shown when they were entered.
+                    if (addr !== loadedAddress || $('user').value) body.onvif = addr ? 'onvif://' + addr : '';
+                    if (inheritCredentials || $('user').value || $('password').value) {
+                        body.username = $('user').value;
+                        body.password = $('password').value;
+                    }
+                    await request('record?src=' + encodeURIComponent(name), body);
+                }
+                await refresh();
+                if (form === camera && name !== active) return;
+                if (form === camera && rows.has(name)) configure(name);
+                message(form, 'Saved');
+            } catch (e) {
+                if (form === defaults || name === active) message(form, e.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        };
+    }
+
+    $('probe').onclick = async () => {
+        const name = active;
+        $('probe-result').textContent = 'Checking…';
+        try {
+            const result = await request('streams?src=' + encodeURIComponent(name) + '&video=all&audio=all&onvif');
+            const media = result.producers.flatMap(p => p.medias || []);
+            if (active === name) $('probe-result').textContent = JSON.stringify({media, onvif:result.onvif}, null, 2);
+        } catch (e) {
+            if (active === name) $('probe-result').textContent = e.message;
+        }
+    };
+    recording.addEventListener('toggle', poll);
+    if (selected) recording.open = true;
+</script>
+
+<script type="module">
+    function drawTable(table, data) {
+        const cols = ['id', 'name', 'info', 'url', 'location'];
+        table.replaceChildren();
+        if (!data.sources?.length) {
+            table.textContent = 'No sources found';
+            return;
+        }
+        const header = table.createTHead().insertRow();
+        const columns = cols.filter(key => key in data.sources[0]);
+        for (const key of columns) header.appendChild(document.createElement('th')).textContent = key;
+        const body = table.createTBody();
+        for (const source of data.sources) {
+            const row = body.insertRow();
+            for (const key of columns) {
+                const cell = row.insertCell();
+                cell.dataset.label = key;
+                cell.textContent = source[key] ?? '';
+            }
+        }
+    }
+
+    async function getSources(tableID, url) {
+        const table = document.getElementById(tableID);
+        table.innerText = 'loading...';
+
+        const r = typeof url === 'string' ? await configRequest(new URL(url, location.href)) : url;
+        if (!r.ok) {
+            table.innerText = await r.text();
+            return;
+        }
+
+        drawTable(table, await r.json());
+    }
+
+    document.querySelector('.sources').addEventListener('click', ev => {
+        const button = ev.target.closest('.sources > button');
+        if (!button) return;
+        button.setAttribute('aria-expanded', 'true');
+        button.nextElementSibling.hidden = false;
+    });
+
+    document.getElementById('stream-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+
+        const url = new URL('api/streams', location.href);
+        url.searchParams.set('name', ev.target.elements['name'].value);
+        url.searchParams.set('src', ev.target.elements['src'].value);
+
+        const r = await configRequest(url, {method: 'PUT'});
+        alert(r.ok ? 'OK' : 'ERROR: ' + await r.text());
+    });
+
+    document.getElementById('alsa').addEventListener('click', async () => {
+        await getSources('alsa-table', 'api/alsa');
+    });
+
+    async function reloadHomeKit() {
+        await getSources('homekit-table', 'api/discovery/homekit');
+
+        const rows = document.querySelectorAll('#homekit-table tr');
+        rows.forEach((row, i) => {
+            let commands = '';
+            if (row.children[2].innerText.indexOf('status=1') > 0) {
+                commands += '<a href="#">pair</a>';
+            } else if (i > 0 && row.children[3].innerText) {
+                commands += '<a href="#">unpair</a>';
+            }
+            row.innerHTML += i > 0 ? `<td>${commands}</td>` : '<th>commands</th>';
+        });
+    }
+
+    document.getElementById('homekit').addEventListener('click', async () => {
+        await reloadHomeKit();
+    });
+
+    document.getElementById('homekit-table').addEventListener('click', ev => {
+        if (ev.target.innerText === 'pair') {
+            const form = document.querySelector('#homekit-pair');
+            const row = ev.target.closest('tr');
+            form.children[0].value = row.children[0].innerText;
+            form.children[1].value = row.children[2].innerText;
+        } else if (ev.target.innerText === 'unpair') {
+            const form = document.querySelector('#homekit-unpair');
+            const row = ev.target.closest('tr');
+            form.children[0].value = row.children[3].innerText;
+        }
+    });
+
+    document.getElementById('homekit-pair').addEventListener('submit', async ev => {
+        ev.preventDefault();
+
+        const params = new URLSearchParams(new FormData(ev.target));
+        const r = await configRequest(new URL('api/homekit', location.href), {method: 'POST', body: params});
+        alert(r.ok ? 'OK' : 'ERROR: ' + await r.text());
+
+        await reloadHomeKit();
+    });
+
+    document.getElementById('homekit-unpair').addEventListener('submit', async ev => {
+        ev.preventDefault();
+
+        const params = new URLSearchParams(new FormData(ev.target));
+        const r = await configRequest(new URL('api/homekit?' + params.toString(), location.href), {method: 'DELETE'});
+        alert(r.ok ? 'OK' : 'ERROR: ' + await r.text());
+
+        await reloadHomeKit();
+    });
+
+    document.getElementById('dvrip').addEventListener('click', async () => {
+        await getSources('dvrip-table', 'api/dvrip');
+    });
+
+    document.getElementById('devices').addEventListener('click', async () => {
+        await getSources('devices-table', 'api/ffmpeg/devices');
+    });
+
+    document.getElementById('hardware').addEventListener('click', async () => {
+        await getSources('hardware-table', 'api/ffmpeg/hardware');
+    });
+
+    document.getElementById('nest-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+
+        const query = new URLSearchParams(new FormData(ev.target));
+        const url = new URL('api/nest?' + query.toString(), location.href);
+
+        const r = await configRequest(url);
+        await getSources('nest-table', r);
+    });
+
+    document.getElementById('gopro').addEventListener('click', async () => {
+        await getSources('gopro-table', 'api/gopro');
+    });
+
+    document.getElementById('hass').addEventListener('click', async () => {
+        await getSources('hass-table', 'api/hass');
+    });
+
+    document.getElementById('onvif').addEventListener('click', async () => {
+        await getSources('onvif-table', 'api/onvif');
+    });
+
+    document.getElementById('onvif-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+
+        const url = new URL('api/onvif', location.href);
+        url.searchParams.set('src', ev.target.elements['src'].value);
+
+        await getSources('onvif-table', url.toString());
+    });
+
+    async function handleRingAuth(ev) {
+        ev.preventDefault();
+
+        const table = document.getElementById('ring-table');
+        table.innerText = 'loading...';
+
+        const query = new URLSearchParams(new FormData(ev.target));
+        const url = new URL('api/ring?' + query.toString(), location.href);
+
+        const r = await configRequest(url);
+
+        if (!r.ok) {
+            table.innerText = (await r.text()) || 'Unknown error';
+            return;
+        }
+
+        const data = await r.json();
+
+        table.innerText = '';
+
+        if (data.needs_2fa) {
+            document.getElementById('tfa-field').hidden = false;
+            document.getElementById('tfa-prompt').textContent = data.prompt || 'Enter 2FA code';
+            return;
+        }
+
+        drawTable(table, data);
+    }
+
+    document.getElementById('ring-credentials-form').addEventListener('submit', handleRingAuth);
+    document.getElementById('ring-token-form').addEventListener('submit', handleRingAuth);
+
+    document.getElementById('tuya-credentials-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+
+        const table = document.getElementById('tuya-table');
+        table.innerText = 'loading...';
+
+        const query = new URLSearchParams(new FormData(ev.target));
+        const url = new URL('api/tuya?' + query.toString(), location.href);
+
+        const r = await configRequest(url);
+
+        if (!r.ok) {
+            table.innerText = (await r.text()) || 'Unknown error';
+            return;
+        }
+
+        const data = await r.json();
+
+        table.innerText = '';
+
+        drawTable(table, data);
+    });
+
+    document.getElementById('roborock').addEventListener('click', async () => {
+        await getSources('roborock-table', 'api/roborock');
+    });
+
+    document.getElementById('roborock-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const r = await configRequest(new URL('api/roborock', location.href), {method: 'POST', body: new FormData(ev.target)});
+        await getSources('roborock-table', r);
+    });
+
+    document.getElementById('v4l2').addEventListener('click', async () => {
+        await getSources('v4l2-table', 'api/v4l2');
+    });
+
+    async function wyzeReload() {
+
+        const r = await configRequest(new URL('api/wyze', location.href));
+        const data = await r.json();
+        const users = document.getElementById('wyze-id');
+        users.replaceChildren(...data.map(item => new Option(item, item)));
+    }
+
+    document.getElementById('wyze').addEventListener('click', wyzeReload);
+
+    document.getElementById('wyze-login-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+
+        const table = document.getElementById('wyze-table');
+        table.innerText = 'loading...';
+
+        const params = new URLSearchParams(new FormData(ev.target));
+        const r = await configRequest(new URL('api/wyze', location.href), {method: 'POST', body: params});
+
+        if (!r.ok) {
+            table.innerText = (await r.text()) || 'Unknown error';
+            return;
+        }
+
+        const data = await r.json();
+        table.innerText = '';
+        drawTable(table, data);
+        wyzeReload();
+    });
+
+    document.getElementById('wyze-devices-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const params = new URLSearchParams(new FormData(ev.target));
+        await getSources('wyze-table', 'api/wyze?' + params.toString());
+    });
+
+    async function xiaomiReload() {
+
+        document.getElementById('xiaomi-login-form').hidden = false;
+        document.getElementById('xiaomi-captcha-form').hidden = true;
+        document.getElementById('xiaomi-verify-form').hidden = true;
+
+        const r = await configRequest(new URL('api/xiaomi', location.href));
+        const data = await r.json();
+        const users = document.getElementById('xiaomi-id');
+        users.replaceChildren(...data.map(item => new Option(item, item)));
+    }
+
+    document.getElementById('xiaomi').addEventListener('click', xiaomiReload);
+
+    async function xiaomiLogin(ev) {
+        ev.preventDefault();
+        const params = new URLSearchParams(new FormData(ev.target));
+        const r = await configRequest(new URL('api/xiaomi', location.href), {method: 'POST', body: params});
+        if (r.status === 401) {
+            /** @type {{captcha: string, verify_email: string, verify_phone: string}} */
+            const data = await r.json();
+            document.getElementById('xiaomi-login-form').hidden = true;
+            if (data.captcha) {
+                document.getElementById('xiaomi-captcha-form').hidden = false;
+                document.getElementById('xiaomi-captcha').src = 'data:image/jpeg;base64,' + data.captcha;
+            } else {
+                document.getElementById('xiaomi-verify-form').hidden = false;
+                document.getElementById('xiaomi-verify').innerText = data.verify_email || data.verify_phone;
+            }
+        } else if (r.ok) {
+            alert('OK');
+            xiaomiReload();
+        } else {
+            alert('ERROR: ' + await r.text());
+        }
+    }
+
+    document.getElementById('xiaomi-login-form').addEventListener('submit', xiaomiLogin);
+    document.getElementById('xiaomi-captcha-form').addEventListener('submit', xiaomiLogin);
+    document.getElementById('xiaomi-verify-form').addEventListener('submit', xiaomiLogin);
+
+    document.getElementById('xiaomi-devices-form').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const params = new URLSearchParams(new FormData(ev.target));
+        await getSources('xiaomi-table', 'api/xiaomi?' + params.toString());
+    });
+
+    document.getElementById('webtorrent').addEventListener('click', async () => {
+        await getSources('webtorrent-table', 'api/webtorrent');
+    });
+</script>
+
 <script>
     /* global monaco */
-    (() => {
+    const file = document.getElementById('file');
+    const statusText = document.getElementById('file-status');
+    configRequest('api/config', {method:'HEAD'}).then(response => {
+        file.hidden = response.status !== 204;
+    }).catch(error => console.error('Configuration access check failed', error));
+
+    file.addEventListener('toggle', async function openEditor() {
+        if (!file.open || file.hidden) return;
+        file.removeEventListener('toggle', openEditor);
+        statusText.textContent = 'Loading…';
+        try {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'assets/editor_T17.css';
+            document.head.append(css);
+            window.MonacoEnvironment = {
+                getWorker: () => new Worker(new URL('assets/worker_T17.js', location.href)),
+            };
+            await Promise.all([window.loadScript('assets/yaml_T17.js'), window.loadScript('assets/editor_T17.js')]);
+            await initEditor();
+            statusText.textContent = '';
+        } catch (error) {
+            statusText.textContent = error.message;
+        }
+    });
+
+    async function initEditor() {
         const container = document.getElementById('config');
         container.textContent = '';
 
@@ -1173,51 +1997,44 @@
             });
         };
 
-        let dump;
+        const save = document.getElementById('save');
+        const suggest = document.getElementById('suggest');
+        async function readConfig() {
+            const response = await configRequest('api/config');
+            if (response.status === 404) return null;
+            if (response.status === 410) throw Error('Config file is not set');
+            if (!response.ok) throw Error(await response.text() || response.statusText);
+            return response.text();
+        }
 
-        document.getElementById('save').addEventListener('click', async () => {
-            let r = await fetch(new URL('api/config', location.href), {cache: 'no-cache'});
-            if (r.ok && dump !== await r.text()) {
-                alert('Config was changed from another place. Refresh the page and make changes again');
-                return;
-            }
-
-            r = await fetch(new URL('api/config', location.href), {method: 'POST', body: editor.getValue()});
-            if (r.ok) {
+        let dump = await readConfig();
+        editor.setValue(dump ?? '');
+        save.disabled = suggest.disabled = false;
+        save.addEventListener('click', async () => {
+            save.disabled = true;
+            try {
+                if (dump !== await readConfig()) {
+                    alert('Config was changed from another place. Refresh the page and make changes again');
+                    return;
+                }
+                const body = editor.getValue();
+                const response = await configRequest('api/config', {method:'POST', body});
+                if (!response.ok) throw Error(await response.text() || response.statusText);
+                dump = body;
                 alert('OK');
-                dump = editor.getValue();
-                await fetch(new URL('api/restart', location.href), {method: 'POST'});
-            } else {
-                alert(await r.text());
+                await configRequest('api/restart', {method:'POST'});
+            } catch (error) {
+                statusText.textContent = error.message;
+            } finally {
+                save.disabled = false;
             }
         });
-
-        document.getElementById('suggest').addEventListener('click', () => {
+        suggest.addEventListener('click', () => {
             editor.trigger('source', 'editor.action.triggerSuggest', {});
         });
-
-        (async () => {
-            try {
-                const r = await fetch(new URL('schema.json', location.href), {cache: 'no-cache'});
-                if (r.ok) setupYamlHints(await r.json());
-            } catch (e) {
-                // ignore schema load errors
-            }
-
-            const r = await fetch(new URL('api/config', location.href), {cache: 'no-cache'});
-            if (r.status === 410) {
-                alert('Config file is not set');
-            } else if (r.status === 404) {
-                editor.setValue(''); // config file not exist
-            } else if (r.ok) {
-                dump = await r.text();
-                editor.setValue(dump);
-            } else {
-                alert(`Unknown error: ${r.statusText} (${r.status})`);
-            }
-        })();
-    })();
+        const schema = await configRequest('schema.json');
+        if (schema.ok) setupYamlHints(await schema.json());
+    }
 </script>
-
 </body>
 </html>

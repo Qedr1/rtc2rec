@@ -31,6 +31,9 @@ async function lab(t, live = false, relay = false, options = {}) {
     const rtsp = relay ? await freeAddress() : '';
     const url = 'http://' + address;
     const basePath = options.basePath || '';
+    const password = require('node:crypto').randomBytes(16).toString('hex');
+    const headers = options.username ? {Authorization:'Basic '+Buffer.from(options.username+':'+password).toString('base64')} : {};
+    const socket = options.unix ? path.join(root,'api.sock') : undefined;
     let proc;
     const stop = async () => {
         if (proc && proc.exitCode === null && !proc.signalCode) {
@@ -42,7 +45,10 @@ async function lab(t, live = false, relay = false, options = {}) {
     };
     t.after(async () => { await stop(); fs.rmSync(root,{recursive:true,force:true}); });
     fs.writeFileSync(config, [
-        'api:', '  listen: '+address, '  base_path: '+JSON.stringify(basePath), 'rtsp:', '  listen: '+JSON.stringify(rtsp), 'webrtc:', '  listen: ""',
+        'api:', '  listen: '+address, '  base_path: '+JSON.stringify(basePath),
+        ...(options.username ? ['  username: '+options.username, '  password: "'+password+'"', '  local_auth: '+!!options.localAuth] : []),
+        ...(socket ? ['  unix_listen: '+socket] : []),
+        'rtsp:', '  listen: '+JSON.stringify(rtsp), 'webrtc:', '  listen: ""',
         ...(options.localTracker ? ['webtorrent:', '  trackers: ["ws://'+address+basePath+'/api/webtorrent"]'] : []),
         ...(options.homekit ? ['homekit:', '  a: {}'] : []),
         'streams:', '  a: ffmpeg:virtual?video=testsrc2&size=320x180#video=h264',
@@ -57,7 +63,7 @@ async function lab(t, live = false, relay = false, options = {}) {
     const call = async (endpoint, body, status = 200, method = body ? 'PUT' : 'GET') => {
         const response = await fetch(url+basePath+'/api/'+endpoint, {
             // The lab restarts the server on the same port. Isolate requests across processes.
-            method, headers:{Connection:'close'}, body: JSON.stringify(body), signal: AbortSignal.timeout(18000)
+            method, headers:{...headers,Connection:'close'}, body: JSON.stringify(body), signal: AbortSignal.timeout(18000)
         });
         const text = await response.text();
         assert.equal(response.status,status,endpoint + ' returned ' + response.status);
@@ -72,16 +78,16 @@ async function lab(t, live = false, relay = false, options = {}) {
         });
     };
     await start();
-    const page = async () => {
+    const page = async (authorized = true) => {
         const {chromium,firefox} = require('@playwright/test');
         const browser = process.env.FIREFOX ? await firefox.launch({executablePath:process.env.FIREFOX}) :
             await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',args:['--no-sandbox']});
         t.after(()=>browser.close());
-        return browser.newPage({baseURL:url,proxy:options.proxy});
+        return browser.newPage({baseURL:url,proxy:options.proxy,extraHTTPHeaders:authorized ? headers : {}});
     };
     const files = (name,dir=root) => fs.existsSync(path.join(dir,name)) ?
         fs.readdirSync(path.join(dir,name),{recursive:true}).filter(n=>n.endsWith('.mp4')).sort().map(n=>path.join(dir,name,n)) : [];
-    return {root,url,config,call,start,stop,page,files,rtsp};
+    return {root,url,config,headers,socket,call,start,stop,page,files,rtsp};
 }
 
 function inspect(file,codec,sound) {

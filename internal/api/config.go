@@ -10,6 +10,16 @@ import (
 )
 
 func configHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Context().Value(adminKey{}) != true {
+		http.Error(w, "Admin login required", http.StatusForbidden)
+		return
+	}
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
 	if app.ConfigPath == "" {
 		http.Error(w, "", http.StatusGone)
 		return

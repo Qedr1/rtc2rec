@@ -88,7 +88,9 @@ test('record page: edit defaults, override, clear and probe',async t=>{
     const {page,root,call}=await lab(t);
     const p=await page();
     await p.goto('/');
-    await p.getByRole('link',{name:'Record',exact:true}).click({timeout:3000});
+    await p.getByRole('link',{name:'Config',exact:true}).click({timeout:3000});
+    await p.locator('#recording summary').click();
+    await until(async()=>await p.locator('#root').inputValue()===root);
     await p.locator('#root').fill(root+'/archive');
     await p.locator('#prebuffer').fill('6');
     await p.locator('#defaults button[type=submit]').click();
@@ -98,6 +100,7 @@ test('record page: edit defaults, override, clear and probe',async t=>{
     await p.locator('#camera button[type=submit]').click();
     await until(async()=> (await call('record?src=a')).effective.prebuffer==='4s');
     await p.reload();
+    await p.locator('#recording summary').click();
     await p.locator('tr[data-id=a] button').click();
     assert.equal(await p.locator('#camera-prebuffer').inputValue(),'4');
     await p.locator('#inherit').click();
@@ -120,7 +123,8 @@ test('live: default ONVIF address, explicit port and reset on an RTSP camera', {
     const p=await page();
     p.setDefaultTimeout(10000);
     const host=new URL(process.env.RECORD_SECOND).hostname;
-    await p.goto('/record.html');
+    await p.goto('/config.html');
+    await p.locator('#recording summary').click();
     await p.locator('tr[data-id=other] button').click();
     const address=p.locator('#address');
     const option=p.locator('#mode option[value=motion]');
@@ -159,7 +163,8 @@ test('live: operate two cameras through Record, view together and restart', {
     const dir=root+'/archive';
     const p=await page();
     await p.goto('/');
-    await p.getByRole('link',{name:'Record',exact:true}).click();
+    await p.getByRole('link',{name:'Config',exact:true}).click();
+    await p.locator('#recording summary').click();
     await until(async()=>await p.locator('#root').inputValue()===root);
     let otherMotion;
     for(const name of ['camera','other']){
@@ -225,7 +230,8 @@ test('record page: global retention preview, errors and persistence',async t=>{
     const {page,call}=await lab(t);
     const p=await page();
     p.setDefaultTimeout(5000);
-    await p.goto('/record.html');
+    await p.goto('/config.html');
+    await p.locator('#recording summary').click();
     const input=p.getByLabel('Retention (hours)',{exact:true});
     const preview=p.locator('#retention-preview');
     await until(async()=>await preview.textContent()==='168 hours (7 days)');
@@ -242,6 +248,7 @@ test('record page: global retention preview, errors and persistence',async t=>{
     await p.getByRole('button',{name:'Save defaults'}).click();
     await p.locator('#defaults output').filter({hasText:'Saved'}).waitFor();
     await p.reload();
+    await p.locator('#recording summary').click();
     await until(async()=>await input.inputValue()==='(5 + 2) * 12');
     assert.equal((await call('record/config')).retention,'(5 + 2) * 12');
 });

@@ -13,7 +13,15 @@
 
 <main>
     <div class="controls">
-        <label class="all"><input id="selectall" type="checkbox" aria-label="Select all cameras">Cameras<small id="count"></small></label>
+        <div class="camera-heading">
+            <label class="all"><input id="selectall" type="checkbox" aria-label="Select all cameras">Cameras<small id="count"></small></label>
+            <button type="button" id="map" aria-label="Map" title="Map" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z M2 16h6v5H2z M16 16h6v5h-6z M12 8v4 M5 16v-4h14v4"/></svg>
+            </button>
+            <button type="button" id="stream" class="primary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg>stream
+            </button>
+        </div>
         <div class="modes" role="group" aria-label="Modes">
             <span>Modes</span>
             <label><input type="checkbox" name="webrtc" checked>webrtc</label>
@@ -21,11 +29,97 @@
             <label><input type="checkbox" name="hls" checked>hls</label>
             <label><input type="checkbox" name="mjpeg" checked>mjpeg</label>
         </div>
-        <button class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg>stream</button>
     </div>
     <section id="streams" aria-label="Cameras"></section>
     <div class="info"></div>
+
+    <dialog id="map-dialog" aria-labelledby="map-title">
+        <div class="toolbar">
+            <h2 id="map-title">Map</h2>
+            <output role="status"></output>
+            <button type="button" aria-label="Close">×</button>
+        </div>
+        <div id="network"></div>
+    </dialog>
 </main>
+
+<script type="module">
+    /* global vis */
+    const dialog = document.getElementById('map-dialog');
+    const container = document.getElementById('network');
+    const status = dialog.querySelector('output');
+    let library;
+    dialog.querySelector('button').onclick = () => dialog.close();
+    document.getElementById('map').onclick = () => {
+        dialog.showModal();
+        status.textContent = 'Loading…';
+        const controller = new AbortController();
+        const {signal} = controller;
+        let timer, network;
+        dialog.addEventListener('close', () => {
+            controller.abort();
+            clearTimeout(timer);
+            if (network) network.destroy();
+        }, {once:true});
+
+        const active = {background: window.themeColor('selected'), border: window.themeColor('accent')};
+        const group = name => ({
+            color: {background: window.themeColor('panel'), border: window.themeColor(name), highlight: active, hover: active},
+        });
+        const options = {
+            edges: {
+                font: {align: 'middle', color: window.themeColor('secondary'), strokeColor: window.themeColor('bg')},
+                color: {color: window.themeColor('outline'), highlight: window.themeColor('accent')},
+                smooth: false,
+            },
+            nodes: {shape: 'box', font: {color: window.themeColor('text')}, ...group('outline')},
+            groups: {
+                host: group('muted'), producer: group('accent'),
+                node: group('outline'), consumer: group('warning'),
+            },
+            physics: false,
+        };
+
+        async function update() {
+            try {
+                const response = await fetch('api/streams.dot', {
+                    cache:'no-store', signal:AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+                });
+                if (!response.ok) throw Error(response.statusText);
+                const data = vis.parseDOTNetwork(await response.text());
+                if (signal.aborted) return;
+                status.textContent = data.nodes.length ? '' : 'No active streams';
+                if (!network) {
+                    network = new vis.Network(container, data, options);
+                } else {
+                    const positions = network.getPositions();
+                    const position = network.getViewPosition();
+                    const scale = network.getScale();
+                    const selected = network.getSelectedNodes();
+                    network.setData(data);
+                    const ids = new Set(data.nodes.map(node => node.id));
+                    for (const id of ids) {
+                        if (Object.hasOwn(positions, id)) network.moveNode(id, positions[id].x, positions[id].y);
+                    }
+                    if (Object.keys(positions).length) network.moveTo({position, scale});
+                    else if (ids.size) network.fit();
+                    network.selectNodes(selected.filter(id => ids.has(id)));
+                }
+            } catch (error) {
+                if (!signal.aborted) status.textContent = error.message;
+            }
+            if (!signal.aborted) timer = setTimeout(update, 5000);
+        }
+
+        if (!library) library = window.loadScript('assets/network_T17.js');
+        library.then(() => {
+            if (!signal.aborted) update();
+        }).catch(error => {
+            library = null;
+            if (!signal.aborted) status.textContent = error.message;
+        });
+    };
+</script>
 
 <script>
     const icons = {
@@ -46,7 +140,7 @@
         </${tag}>`;
     }
 
-    document.querySelector('.controls > button')
+    document.getElementById('stream')
         .addEventListener('click', () => {
             const url = new URL('stream.html', location.href);
 

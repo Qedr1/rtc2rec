@@ -27,20 +27,20 @@ for (const width of [375, 1280]) test('@visual active navigation and recording s
     const home = p.url();
     await badge.click();
     assert.equal(p.url(),home);
-    const sections = ['rtc2rec','Add','Config','Record','Log','Map'];
+    const sections = ['rtc2rec','Config','Log'];
     assert.deepEqual(await p.locator('nav a').allTextContents(),sections);
     for (const section of sections.slice(1)) {
         await p.locator('nav').getByRole('link',{name:section,exact:true}).click();
         await selected(section);
         assert.equal(await p.title(),section+' - rtc2rec');
     }
-    assert.equal(new URL(p.url()).pathname,'/net.html');
+    assert.equal(new URL(p.url()).pathname,'/log.html');
     await p.locator('nav').getByRole('link',{name:'rtc2rec',exact:true}).click();
     await selected('rtc2rec');
     await p.locator('article[data-id=a]').getByRole('link',{name:'links'}).click();
     await selected('rtc2rec');
     await p.goto('/records_T3.html?src=a&path=2025');
-    await selected('Record');
+    await selected('rtc2rec');
     await p.locator('nav a[aria-current]').hover();
-    await selected('Record');
+    await selected('rtc2rec');
 });

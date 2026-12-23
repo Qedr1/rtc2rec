@@ -3,7 +3,33 @@
 // Local lab, Playwright and FFmpeg. The lab removes the streams and private archive.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {lab} = require('./lab_T1.cjs');
+const {lab,until} = require('./lab_T1.cjs');
+
+test('@visual Cameras, Map and Stream stay together before the playback modes', async t => {
+    const {page} = await lab(t);
+    const p = await page();
+    p.setDefaultTimeout(7500);
+    await p.goto('/');
+    await p.locator('#count').filter({hasText:'2'}).waitFor();
+    const map = p.getByRole('button',{name:'Map'});
+    const stream = p.getByRole('button',{name:'stream',exact:true});
+    for (const width of [320,370,371,390,720,721,860,861,1280,1920]) {
+        await p.setViewportSize({width,height:800});
+        const [title,icon,play,modes] = await Promise.all([
+            p.locator('.all').boundingBox(), map.boundingBox(), stream.boundingBox(),
+            p.getByRole('group',{name:'Modes'}).boundingBox(),
+        ]);
+        assert.ok(title.x+title.width<=icon.x && icon.x+icon.width<=play.x, 'order at '+width);
+        for (const control of [title,icon,play]) {
+            assert.ok(Math.abs(control.y+control.height/2-play.y-play.height/2)<1, 'alignment at '+width);
+        }
+        assert.ok(play.x+play.width<=width && modes.x+modes.width<=width, 'bounds at '+width);
+        if (width<=720) assert.ok(modes.y>=play.y+play.height, 'second row at '+width);
+        else assert.ok(modes.x>=play.x+play.width && modes.y<play.y+play.height, 'right side at '+width);
+    }
+    await map.press('Tab');
+    assert.ok(await stream.evaluate(button=>button===document.activeElement));
+});
 
 for (const [width, columns] of [[320,1],[390,1],[659,1],[660,2],[1011,2],[1012,3],[1280,3],[1920,3]]) test('@visual camera list and actions at ' + width, async t => {
     const {page, call} = await lab(t);
@@ -17,7 +43,7 @@ for (const [width, columns] of [[320,1],[390,1],[659,1],[660,2],[1011,2],[1012,3
     await cards.nth(2).waitFor();
     assert.equal(await p.locator('.all small').innerText(),'3');
     assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(8, 20, 36)');
-    assert.equal(await p.locator('.controls button').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(67, 222, 209)');
+    assert.equal(await p.locator('.controls .primary').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(67, 222, 209)');
     const grid = await p.locator('#streams').boundingBox();
     const boxes = await cards.evaluateAll(list=>list.map(el=>el.getBoundingClientRect().toJSON()));
     assert.equal(boxes.filter(b=>b.y===boxes[0].y).length,columns);
@@ -92,4 +118,41 @@ for (const [width, columns] of [[320,1],[390,1],[659,1],[660,2],[1011,2],[1012,3
     else await title.press('Enter');
     await p.waitForURL('**/stream.html?src=a');
     await p.waitForFunction(()=>document.querySelector('video')?.currentTime > 0, null, {timeout:15000});
+});
+
+for (const width of [375,1280]) test('@visual map refresh, close and reopen at '+width,async t=>{
+    const {page,call}=await lab(t,false,false,{basePath:'/cams'});
+    const p=await page();
+    p.setDefaultTimeout(10000);
+    await p.setViewportSize({width,height:800});
+    await p.goto('/cams/');
+    const first=p.locator('article[data-id=a]');
+    await first.locator('.viewer').check();
+    await first.getByLabel('Full record').check();
+    await until(async()=> (await call('record?src=a')).state==='recording');
+    const map=p.getByRole('button',{name:'Map'});
+    const canvas=p.locator('#network canvas');
+    const graph=r=>r.url().endsWith('/api/streams.dot');
+    const initial=p.waitForResponse(graph);
+    await map.click();
+    assert.match(await (await initial).text(),/producer/);
+    await canvas.waitFor();
+    assert.ok(await canvas.evaluate(c=>c.clientWidth<=innerWidth && c.clientHeight<=innerHeight));
+    const refresh=p.waitForResponse(graph);
+    await canvas.hover();
+    await p.mouse.wheel(0,-100);
+    assert.ok((await refresh).ok());
+    assert.equal(await p.locator('#map-dialog output').textContent(),'');
+    await p.keyboard.press('Escape');
+    await canvas.waitFor({state:'detached'});
+    assert.ok(await first.locator('.viewer').isChecked());
+    assert.equal(await p.locator('#selectall').isChecked(),false);
+    await map.press('Enter');
+    await canvas.waitFor();
+    await p.getByRole('button',{name:'Close'}).click();
+    await canvas.waitFor({state:'detached'});
+    await assert.rejects(p.waitForRequest(graph,{timeout:5500}),{name:'TimeoutError'});
+    await p.getByRole('button',{name:'stream',exact:true}).click();
+    await p.waitForURL('**/stream.html?*');
+    assert.deepEqual(new URL(p.url()).searchParams.getAll('src'),['a']);
 });

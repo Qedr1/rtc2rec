@@ -8,21 +8,27 @@ document.body.insertAdjacentHTML('afterbegin', `
 <header>
     <nav>
         <a href="index.html"><b>rtc<span>2</span>rec</b></a>
-        <a href="add.html">Add</a>
         <a href="config.html">Config</a>
-        <a href="record.html">Record</a>
         <a href="log.html">Log</a>
-        <a href="net.html">Map</a>
     </nav>
 </header>
 `);
 
 {
     const page = location.pathname.split('/').pop() || 'index.html';
-    const section = page === 'records_T3.html' ? 'record.html' : page === 'links.html' ? 'index.html' : page;
+    const section = ['records_T3.html', 'links.html'].includes(page) ? 'index.html' : page;
     const link = Array.from(document.querySelectorAll('header nav a')).find(a => a.getAttribute('href') === section);
     if (link) link.setAttribute('aria-current', page === section ? 'page' : 'location');
 }
 
 // Canvas and editor APIs require resolved colors instead of CSS variables.
 window.themeColor = name => getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
+
+// Load optional, locally bundled tools only when their panel is opened.
+window.loadScript = src => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => reject(Error('Could not load ' + src));
+    document.head.append(script);
+});
