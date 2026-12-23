@@ -12,6 +12,8 @@
             margin: 0;
             padding: 0;
             display: flex;
+            --gap: 6px;
+            gap: var(--gap);
             font-family: Arial, Helvetica, sans-serif;
         }
 
@@ -28,19 +30,32 @@
             grid-auto-rows: var(--tile-height);
         }
 
-        .scene video-stream {
+        video-stream {
             min-width: 0;
             min-height: 0;
             overflow: hidden;
         }
 
-        .scene video { object-fit: contain; }
+        video {
+            object-fit: contain;
+            aspect-ratio: auto 16 / 9;
+        }
+
+        .scene video-stream { transform: var(--offset); }
+
+        .stack {
+            display: grid;
+            grid-template-columns: 100%;
+            height: auto;
+        }
 
         .flex {
             flex-wrap: wrap;
             align-content: flex-start;
             align-items: flex-start;
         }
+
+        .flex video-stream { flex: 1 0 calc(var(--width) - var(--gap)); }
     </style>
 </head>
 <body>
@@ -60,35 +75,34 @@
         modes.push(modes[0]);
     }
 
-    if (streams.length > 1 && params.has('width')) {
-        document.body.className = 'flex';
-    }
-
     const background = params.get('background') !== 'false';
-    const width = '1 0 ' + (params.get('width') || '320px');
+    const scene = document.body;
+    if (params.has('width')) scene.style.setProperty('--width', params.get('width') || '320px');
 
     for (let i = 0; i < streams.length; i++) {
         /** @type {VideoStream} */
         const video = document.createElement('video-stream');
         video.background = background;
         video.mode = modes[i] || video.mode;
-        if (params.has('width')) video.style.flex = width;
         video.src = new URL('api/ws?src=' + encodeURIComponent(streams[i]), location.href);
-        document.body.appendChild(video);
+        scene.appendChild(video);
     }
 
-    if (!params.has('width') && streams.length) {
-        const scene = document.body;
-        scene.className = 'scene';
+    if (streams.length) {
+        const phone = matchMedia('(max-width: 600px), (max-width: 960px) and (max-height: 480px)');
         const tiles = Array.from(scene.querySelectorAll('video-stream'));
         function layout() {
+            scene.className = phone.matches ? 'stack' : params.has('width') ? 'flex' : 'scene';
+            if (scene.className !== 'scene') return;
+
             const w = scene.clientWidth, h = scene.clientHeight;
+            const gap = parseFloat(getComputedStyle(scene).columnGap);
             const source = tiles.map(tile => tile.querySelector('video')).find(v => v && v.videoHeight);
             const ratio = source ? source.videoWidth / source.videoHeight : 16 / 9;
             let columns = 1, size = 0, empty = Infinity;
             for (let c = 1; c <= tiles.length; c++) {
                 const rows = Math.ceil(tiles.length / c);
-                const candidate = Math.min(w / c, h / rows * ratio);
+                const candidate = Math.min((w - (c - 1) * gap) / c, (h - (rows - 1) * gap) / rows * ratio);
                 const spare = rows * c - tiles.length;
                 if (candidate > size || (candidate === size &&
                     (spare < empty || (spare === empty && w >= h)))) {
@@ -101,12 +115,12 @@
             scene.style.setProperty('--tile-width', size + 'px');
             scene.style.setProperty('--tile-height', size / ratio + 'px');
             tiles.forEach((tile, i) => {
-                tile.style.transform = empty && i >= tiles.length - (columns - empty) ?
-                    'translateX(' + empty * 50 + '%)' : '';
+                const offset = empty && i >= tiles.length - (columns - empty) ? empty * (size + gap) / 2 : 0;
+                tile.style.setProperty('--offset', offset ? 'translateX(' + offset + 'px)' : '');
             });
         }
         layout();
-        new ResizeObserver(layout).observe(scene);
+        new ResizeObserver(layout).observe(document.documentElement);
         scene.addEventListener('resize', layout, true);
         scene.addEventListener('loadedmetadata', layout, true);
     }
