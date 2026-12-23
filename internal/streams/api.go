@@ -18,6 +18,14 @@ func apiStreams(w http.ResponseWriter, r *http.Request) {
 
 	// without source - return all streams list
 	if src == "" && r.Method != "POST" {
+		if r.Method == http.MethodGet && query.Has("online") {
+			status := make(map[string]*bool)
+			for name, stream := range snapshot() {
+				status[name] = stream.videoOnline()
+			}
+			api.ResponseJSON(w, status)
+			return
+		}
 		api.ResponseJSON(w, snapshot())
 		return
 	}

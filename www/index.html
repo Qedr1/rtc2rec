@@ -3,21 +3,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>go2rtc</title>
+    <title>rtc2rec</title>
     <style>
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
+        html body {
+            background: #f4f7f6;
+            color: #233531;
+            font: 14px/1.45 system-ui, sans-serif;
+            accent-color: #216548;
         }
-
-        #streams label[hidden] {display:none}
-        .record-state {font-size: 13px; color: #555; display:block; margin-top: 4px; max-width:32em; overflow-wrap:anywhere}
-        .record-state[data-state=recording] {color:#116e39}
-        .record-state[data-state=error] {color:#a22222}
-        .info {
-            color: #888;
+        body main {
+            box-sizing: border-box;
+            width: min(100%, 1120px);
+            padding: 24px;
+            gap: 16px;
+            margin: auto;
+        }
+        main :focus-visible { outline: 2px solid #087357; outline-offset: 2px }
+        main label { gap: 8px; min-height: 28px }
+        main input[type=checkbox] { margin: 0; flex: none }
+        .controls, .modes, .camera, .actions, .settings {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .controls { gap: 12px 24px }
+        .controls button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 8px;
+            color: white;
+            background: #216548;
+            font-weight: 600;
+        }
+        .controls button:hover { background: #174e38 }
+        .modes { gap: 4px 16px }
+        .modes span, .info { color: #586e69 }
+        main table {
+            table-layout: fixed;
+            border-spacing: 0;
+            border-collapse: separate;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px #18352d12, 0 0 0 1px #dce5e1;
+        }
+        main th, main td { padding: 14px 20px; border-color: #e2eae7 }
+        main th { padding-block: 9px; background: #e5eeea; color: #345148 }
+        main tr:nth-child(even) { background: #fafcfb }
+        main tbody tr:hover { background: #f2f8f5 }
+        main tbody tr:last-child td { border-bottom: 0 }
+        .camera { flex-wrap: nowrap; gap: 10px; font-size: 17px; font-weight: 600 }
+        .camera a { color: inherit; text-decoration: none; overflow-wrap: anywhere }
+        .camera a:hover, .record-state:hover { text-decoration: underline }
+        .status {
+            flex: none;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: currentColor;
+            color: #899a97;
+            box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent);
+        }
+        .status[aria-label=Online] { color: #13975c }
+        .status[aria-label=Offline] { color: #cf4141 }
+        .actions { margin: 6px 0 0 23px; gap: 4px }
+        .actions > * {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            color: #49615a;
+            border-radius: 6px;
+        }
+        main svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .actions svg { width: 36px; height: 36px }
+        .actions a:hover { background: #daeee5; color: #105b40 }
+        .actions button { padding: 0; border: 0; margin-left: 12px; background: none; color: #b14343 }
+        .actions button:hover { background: #ffe6e6 }
+        .settings { gap: 4px 18px }
+        .settings [hidden] { display: none }
+        .record-state {
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+            margin-top: 6px;
+            padding: 3px 10px;
+            border-radius: 10px;
+            color: #52635f;
+            background: #ecf0ef;
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+        }
+        .record-state[data-state=recording] { color: #11643f; background: #daf3e5 }
+        .record-state[data-state=waiting] { color: #815516; background: #fff1d2 }
+        .record-state[data-state=error] { color: #a22222; background: #ffe6e6 }
+        .info { font-size: 12px; overflow-wrap: anywhere }
+        @media (min-width: 641px) and (max-width: 816px) {
+            main th:first-child { box-sizing: border-box; width: 384px }
+        }
+        @media (max-width: 640px) {
+            header nav { display: flex; flex-wrap: wrap }
+            header nav a { flex: auto; padding: 12px 4px; font-size: 14px }
+            body main { padding: 12px; gap: 12px }
+            .modes { gap: 4px 12px }
+            .modes span { display: none }
+            main label { min-height: 36px }
+            main table, main thead, main tbody, main tr, main td { display: block }
+            main table { background: none; box-shadow: none; overflow: visible }
+            main thead tr { display: flex; align-items: center; background: #e5eeea }
+            main th { flex: 1; border: none; padding: 4px 14px; background: none }
+            main th:last-child { text-align: right }
+            main tr { margin-bottom: 10px; border-radius: 10px }
+            main tbody tr { background: white; box-shadow: 0 0 0 1px #dce5e1 }
+            main td { border: none; padding: 12px 14px }
+            .actions { margin-inline: -6px; gap: 2px }
+            .actions button { margin-left: auto }
+            main td + td { padding-top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+            .settings { gap: 2px 12px }
+            .record-state { margin: 0 0 0 auto }
+        }
+        @media (max-width: 343px) {
+            .actions { margin-inline: -14px; gap: 0 }
         }
     </style>
 </head>
@@ -27,20 +144,20 @@
 
 <main>
     <div class="controls">
-        <button>stream</button>
-        modes
-        <label><input type="checkbox" name="webrtc" checked>webrtc</label>
-        <label><input type="checkbox" name="mse" checked>mse</label>
-        <label><input type="checkbox" name="hls" checked>hls</label>
-        <label><input type="checkbox" name="mjpeg" checked>mjpeg</label>
+        <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg>stream</button>
+        <div class="modes" role="group" aria-label="Modes">
+            <span>Modes</span>
+            <label><input type="checkbox" name="webrtc" checked>webrtc</label>
+            <label><input type="checkbox" name="mse" checked>mse</label>
+            <label><input type="checkbox" name="hls" checked>hls</label>
+            <label><input type="checkbox" name="mjpeg" checked>mjpeg</label>
+        </div>
     </div>
     <table>
         <thead>
         <tr>
-            <th><label><input id="selectall" type="checkbox">name</label></th>
-            <th>online</th>
+            <th><label><input id="selectall" type="checkbox">Cams</label></th>
             <th>Record</th>
-            <th>commands</th>
         </tr>
         </thead>
         <tbody id="streams">
@@ -50,12 +167,23 @@
 </main>
 
 <script>
-    const templates = [
-        '<a href="stream.html?src={name}">stream</a>',
-        '<a href="records_T3.html?src={name}" target="_blank" rel="noopener">records</a>',
-        '<a href="links.html?src={name}">links</a>',
-        '<a href="#" data-name="{name}">delete</a>',
-    ];
+    const icons = {
+        stream: 'M6 4v16l13-8z',
+        records: 'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',
+        links: 'M10 14l4-4 M8 11l-3 3a4 4 0 0 0 6 6l3-3 M16 13l3-3a4 4 0 0 0-6-6l-3 3',
+        info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M11 11h1v6h1 M12 7v.5',
+        probe: 'M2 12h5l3-8 4 16 3-8h5',
+        delete: 'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
+    };
+
+    function action(name, href) {
+        const tag = href ? 'a' : 'button';
+        const attributes = href ? `href="${href}"` : 'type="button"';
+        const target = name === 'records' ? ' target="_blank" rel="noopener"' : '';
+        return `<${tag} ${attributes}${target} title="${name}" aria-label="${name}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>
+        </${tag}>`;
+    }
 
     document.querySelector('.controls > button')
         .addEventListener('click', () => {
@@ -76,11 +204,9 @@
 
     const tbody = document.getElementById('streams');
     tbody.addEventListener('click', async ev => {
-        if (ev.target.innerText !== 'delete') return;
-
-        ev.preventDefault();
-
-        const src = decodeURIComponent(ev.target.dataset.name);
+        const button = ev.target.closest('.actions button');
+        if (!button) return;
+        const src = button.closest('tr').dataset.id;
 
         const message = `Please type the name of the stream "${src}" to confirm its deletion from the configuration. This action is irreversible.`;
         if (prompt(message) !== src) {
@@ -92,8 +218,9 @@
         url.searchParams.set('src', src);
 
         try {
-            await fetch(url, {method: 'DELETE'});
-            reload();
+            const response = await fetch(url, {method: 'DELETE', signal: AbortSignal.timeout(10000)});
+            if (!response.ok) throw Error(await response.text());
+            await reload();
         } catch (error) {
             console.error('Failed to delete the stream:', error);
         }
@@ -114,23 +241,43 @@
         rows.set(name, tr);
         tr.dataset.id = name;
         const src = encodeURIComponent(name);
-        tr.innerHTML =
-            '<td><label><input class="viewer" type="checkbox"></label></td>' +
-            `<td><a href="api/streams?src=${src}"></a> / <a href="api/streams?src=${src}&video=all&audio=all&microphone&onvif">probe</a> / <a href="net.html?src=${src}">net</a></td>` +
-            '<td><label><input type="checkbox" value="full">Full record</label>' +
-            '<label hidden><input type="checkbox" value="motion">Motion detect only</label>' +
-            '<button type="button" hidden>Stop motion recording</button>' +
-            `<a class="record-state" href="record.html?src=${src}"></a></td>` +
-            '<td>' + templates.map(link => link.replace(/\{name\}/g, () => src)).join(' ') + '</td>';
-        tr.querySelector('.viewer').name = name;
-        tr.querySelector('label').append(name);
-        tr.querySelector('button').onclick = () => setMode(tr, 'off');
+        const stream = `stream.html?src=${src}`;
+        const info = `api/streams?src=${src}`;
+        tr.innerHTML = `
+            <td>
+                <div class="camera">
+                    <input class="viewer" type="checkbox">
+                    <span class="status" role="img"></span>
+                    <a href="${stream}"></a>
+                </div>
+                <div class="actions">
+                    ${action('stream', stream)}
+                    ${action('records', `records_T3.html?src=${src}`)}
+                    ${action('links', `links.html?src=${src}`)}
+                    ${action('info', info)}
+                    ${action('probe', info + '&video=all&audio=all&microphone&onvif')}
+                    ${action('delete')}
+                </div>
+            </td>
+            <td>
+                <div class="settings">
+                    <label><input type="checkbox" value="full">Full record</label>
+                    <label hidden><input type="checkbox" value="motion">Motion detect only</label>
+                    <button type="button" hidden>Stop motion recording</button>
+                </div>
+                <a class="record-state" href="record.html?src=${src}"></a>
+            </td>`;
+        const viewer = tr.querySelector('.viewer');
+        viewer.name = name;
+        viewer.setAttribute('aria-label', 'Select ' + name);
+        tr.querySelector('.camera a').textContent = name;
+        tr.querySelector('.settings button').onclick = () => setMode(tr, 'off');
         return tr;
     }
 
     function show(tr, state) {
         const target = tr.querySelector('.record-state');
-        const stop = tr.querySelector('button');
+        const stop = tr.querySelector('.settings button');
         if (!pending.has(tr)) {
             tr.querySelector('input[value=motion]').parentElement.hidden = !state?.motion_available;
             stop.hidden = state?.mode !== 'motion' || state.motion_available;
@@ -141,6 +288,8 @@
             box.disabled = !state || pending.has(tr);
         });
         if (!state) {
+            target.dataset.state = 'error';
+            target.title = '';
             target.textContent = 'Record unavailable';
             return;
         }
@@ -179,14 +328,18 @@
     async function reload() {
         const current = ++revision;
         const [streams, records] = await Promise.all([
-            fetch('api/streams', {cache:'no-store'}).then(r => r.json()),
-            fetch('api/record?probe', {cache:'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+            fetch('api/streams?online', {cache:'no-store', signal:AbortSignal.timeout(10000)}).then(r => {
+                if (!r.ok) throw Error(r.statusText);
+                return r.json();
+            }),
+            fetch('api/record?probe', {cache:'no-store', signal:AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : {}).catch(() => ({}))
         ]);
         if (current !== revision) return;
         for (const [name, value] of Object.entries(streams)) {
             const tr = rows.get(name) || createRow(name);
-            const online = value && value.consumers ? value.consumers.length : 0;
-            tr.cells[1].firstChild.textContent = online + ' / info';
+            const status = tr.querySelector('.status');
+            status.title = value === true ? 'Online' : value === false ? 'Offline' : 'Checking';
+            status.setAttribute('aria-label', status.title);
             if (!pending.has(tr)) show(tr, Object.hasOwn(records, name) ? records[name] : null);
         }
         for (const [name, tr] of rows) {

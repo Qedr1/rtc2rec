@@ -14,6 +14,7 @@ type Stream struct {
 	consumers []core.Consumer
 	mu        sync.Mutex
 	pending   atomic.Int32
+	check     *videoCheck
 }
 
 func NewStream(source any) *Stream {
@@ -75,6 +76,7 @@ func (s *Stream) Sources() []string {
 func (s *Stream) SetSource(source string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.check = nil
 	for _, prod := range s.producers {
 		prod.SetSource(source)
 	}
@@ -98,6 +100,7 @@ func (s *Stream) RemoveConsumer(cons core.Consumer) {
 func (s *Stream) AddProducer(prod core.Producer) {
 	producer := &Producer{conn: prod, state: stateExternal, url: "external"}
 	s.mu.Lock()
+	s.check = nil
 	s.producers = append(s.producers, producer)
 	s.mu.Unlock()
 }
@@ -106,6 +109,7 @@ func (s *Stream) RemoveProducer(prod core.Producer) {
 	s.mu.Lock()
 	for i, producer := range s.producers {
 		if producer.connection() == prod {
+			s.check = nil
 			s.producers = append(s.producers[:i], s.producers[i+1:]...)
 			break
 		}

@@ -17,17 +17,18 @@ for (const width of [375, 1280]) test('@visual active navigation and recording l
         assert.ok(await p.locator('nav').evaluate(n=>n.scrollWidth<=n.clientWidth));
     }
     await p.goto('/');
-    await selected('go2rtc');
+    assert.equal(await p.title(),'rtc2rec');
+    await selected('rtc2rec');
     await p.locator('tr[data-id=b] .record-state').click();
     assert.equal(new URL(p.url()).pathname,'/record.html');
     await p.locator('#title').filter({hasText:/^b$/}).waitFor();
     await selected('record');
-    for (const section of ['add','config','record','log','net','go2rtc']) {
+    for (const section of ['add','config','record','log','net','rtc2rec']) {
         await p.locator('nav').getByRole('link',{name:section,exact:true}).click();
         await selected(section);
     }
     await p.locator('tr[data-id=a]').getByRole('link',{name:'links'}).click();
-    await selected('go2rtc');
+    await selected('rtc2rec');
     await p.goto('/records_T3.html?src=a&path=2025');
     await selected('record');
     await p.locator('nav a[aria-current]').hover();

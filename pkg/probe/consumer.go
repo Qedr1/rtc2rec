@@ -11,7 +11,15 @@ import (
 
 type Probe struct {
 	core.Connection
-	mu sync.Mutex
+	mu    sync.Mutex
+	ready chan struct{}
+}
+
+// NewVideo signals the first nonempty video packet, not just track negotiation.
+func NewVideo() (*Probe, <-chan struct{}) {
+	p := Create("video probe", url.Values{"video": {""}})
+	p.ready = make(chan struct{})
+	return p, p.ready
 }
 
 func Create(name string, query url.Values) *Probe {
@@ -46,6 +54,10 @@ func (p *Probe) AddTrack(media *core.Media, codec *core.Codec, track *core.Recei
 	sender.Handler = func(pkt *core.Packet) {
 		p.mu.Lock()
 		p.Send += len(pkt.Payload)
+		if p.ready != nil && p.Send > 0 {
+			close(p.ready)
+			p.ready = nil
+		}
 		p.mu.Unlock()
 	}
 	sender.HandleRTP(track)
