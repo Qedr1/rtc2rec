@@ -80,7 +80,10 @@ test('cams: open actions, select cameras, record and confirm deletion',async t=>
     const full = row.getByLabel('Full record');
     assert.ok(!await full.isChecked());
     await full.check();
-    await row.getByRole('link',{name:'Recording',exact:true}).waitFor({timeout:15000});
+    const recording = row.locator('.record-state[data-state=recording]');
+    await recording.waitFor({timeout:15000});
+    assert.equal(await recording.innerText(),'Recording');
+    assert.equal(await row.getByRole('link',{name:'Recording',exact:true}).count(),0);
     await full.uncheck();
     await until(async()=> (await call('record?src=a')).mode === 'off');
     await p.getByRole('button',{name:'stream',exact:true}).click();

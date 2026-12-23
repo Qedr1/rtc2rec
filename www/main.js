@@ -135,11 +135,11 @@ document.body.innerHTML = `
 <header>
     <nav>
         <a href="index.html"><b>rtc2rec</b></a>
-        <a href="add.html">add</a>
-        <a href="config.html">config</a>
-        <a href="record.html">record</a>
-        <a href="log.html">log</a>
-        <a href="net.html">net</a>
+        <a href="add.html">Add</a>
+        <a href="config.html">Config</a>
+        <a href="record.html">Record</a>
+        <a href="log.html">Log</a>
+        <a href="net.html">Map</a>
     </nav>
 </header>
 ` + document.body.innerHTML;

@@ -29,6 +29,8 @@ for (const width of [320, 375, 520, 640, 641, 1280]) test('@visual camera list a
         const status = camera.getByRole('img',{name:id === name ? 'Offline' : 'Online'});
         await status.waitFor({timeout:15000});
         const label = await link.boundingBox();
+        const font = await link.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+        assert.ok(Math.abs(font - 17 * 4 / 3) < 0.01);
         const dot = await status.boundingBox();
         assert.ok(dot.x + dot.width <= label.x && dot.y < label.y + label.height && dot.width > 0);
         assert.equal(await camera.getByRole('link').count(),6);

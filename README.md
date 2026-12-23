@@ -4,13 +4,26 @@ rtc2rec records camera streams to local MP4 files and plays them back in your br
 
 rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the original project for [supported cameras and input protocols](https://github.com/AlexxIT/go2rtc#streaming-input), [restreaming options](https://github.com/AlexxIT/go2rtc#streaming-output), <a name="codecs-filters"></a>[codec filters](https://github.com/AlexxIT/go2rtc#codecs-filters), and <a name="two-way-audio"></a>[two-way audio](https://github.com/AlexxIT/go2rtc#two-way-audio).
 
+## Contents
+
+- [Home page](#home-page)
+  - [Live video and camera status](#live-video-and-camera-status)
+  - [Camera actions](#camera-actions)
+  - [Recording status and controls](#recording-status-and-controls)
+- [rtc2rec and go2rtc compared](#rtc2rec-and-go2rtc-compared)
+- [Terms and definitions](#terms-and-definitions)
+- [Architecture](#architecture)
+  - [Recorder](#recorder)
+  - [Archive browser](#archive-browser)
+  - [Built-in player](#built-in-player)
+
 ## Home page
 
-[![Desktop and mobile home pages side by side. Camera 01 is online and waiting for motion.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
+[![Desktop home page with labeled controls and the mobile layout alongside it. Camera 01 is online and waiting for motion.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
 
-On mobile, recording controls sit below the camera actions. Select a screenshot to enlarge it.
+On mobile, recording controls sit below the camera actions. Select the image to enlarge it.
 
-The screenshots show one camera under a sample name, with extra space for labels. Private settings are hidden and camera footage is blurred.
+The screenshots use a sample camera name. Private settings are hidden and camera footage is blurred.
 
 ### Live video and camera status
 
@@ -37,11 +50,31 @@ The icons below each camera name appear in this order.
 
 ### Recording status and controls
 
-In **Record**, select **Full record** or **Motion detect only** for a camera. Clear the selected mode to stop recording. If motion detection becomes unavailable while motion mode is enabled, use **Stop motion recording**.
+In the **Record** column, select **Full record** or **Motion detect only** for a camera. Clear the selected mode to stop recording. If motion detection becomes unavailable while motion mode is enabled, use **Stop motion recording**.
 
 The **recording status** badge updates automatically about once a second. In motion mode, **Waiting** changes to **Recording** when motion triggers a clip and returns to **Waiting** when the clip ends. **Off** means recording is disabled. The badge also shows **Saving** while a change is pending and reports recording or ONVIF errors.
 
-Select the status badge to open that camera’s [recording settings](#recorder).
+The badge is read-only. To change [recording settings](#recorder), open **Record** in the top menu and select **Configure** next to the camera.
+
+## rtc2rec and go2rtc compared
+
+Both projects stream live video. This table compares the built-in features of rtc2rec with [go2rtc at revision d9f8b7a](https://github.com/AlexxIT/go2rtc/tree/d9f8b7ab499831d312135a34bd5ed6d03cd776dc).
+
+| Feature | rtc2rec | go2rtc |
+| --- | --- | --- |
+| Home page | Select a camera name to watch live. Use the icons below it to open the archive and other tools. Change recording modes in the same row. | Select streams with checkboxes and open tools through text links. |
+| Camera and recording status | Checks for video even on idle cameras. Shows recording status separately. | The [online column](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/www/index.html) counts stream consumers. An idle camera can show zero. |
+| Local web interface | Serves the editor, player libraries, connection map, QR code generator, icons and manifest from the recorder itself. | Some pages load libraries from a CDN and icons from go2rtc.org. |
+| Continuous recording | Records around the clock, even with no viewers. Automatically splits each camera’s stream into MP4 clips. | Can [record to a single file](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/internal/app/README.md#recording) or [capture MP4 on request](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/internal/mp4/README.md#record-from-h264-or-h265-camera). Automatic file rotation requires external tools. |
+| ONVIF motion recording | Camera events trigger recording. Choose how much footage to keep before the trigger and after the last event. | Supports ONVIF camera discovery. No built-in motion-triggered recorder. |
+| Recording history | Browse each camera’s clips by date and hour, preview them and download MP4 files. | No built-in recording archive or calendar browser. |
+| Archive player | See elapsed time and duration, drag the progress bar and seek within a clip while it is still growing. | The live viewer has no recording timeline. |
+| Retention (TTL) | Automatically removes expired, completed clips every hour. The default is seven days. | Storage and cleanup are managed outside go2rtc. |
+| [Docker image](docker/README.md) | A **scratch** image with the recorder binary and CA certificates. No shell, package manager or FFmpeg. | The default Alpine image includes Python, FFmpeg and shell tools. A separate slim image omits FFmpeg. |
+
+The rtc2rec interface loads without internet access. Cameras must still be reachable. WebRTC and WebTorrent may contact external STUN servers or trackers.
+
+The minimal Docker image works with direct H.264 and H.265 streams. For transcoding or FFmpeg sources, use an installation with FFmpeg.
 
 ## Terms and definitions
 
@@ -73,7 +106,7 @@ Playback or download
 
 ### Recorder
 
-Open **record** at **/record.html** and set **Archive root** to an absolute path the service can write to.
+Open **Record** at **/record.html** and set **Archive root** to an absolute path the service can write to.
 
 **Retention (hours)** sets one limit for all cameras. The default is **24\*7** (168 hours, or 7 days). Enter a number such as **48** or an arithmetic expression such as **24\*30**. The field accepts parentheses and shows the result in hours and days. Enter **0** to disable automatic cleanup.
 

@@ -52,6 +52,10 @@ test('index: record and viewer checkboxes are independent across refreshes',asyn
     assert.equal(device.attempts,1);
     await motion.check();
     await until(async()=> (await call('record?src=a')).onvif_state==='connected');
+    const waiting=row.locator('.record-state[data-state=waiting]');
+    await waiting.waitFor({timeout:5000});
+    assert.equal(await waiting.innerText(),'Waiting');
+    assert.equal(await row.getByRole('link',{name:'Waiting',exact:true}).count(),0);
     await until(async()=> !await full.isChecked());
     await until(()=>motion.isVisible());
     await motion.uncheck();
@@ -84,7 +88,7 @@ test('record page: edit defaults, override, clear and probe',async t=>{
     const {page,root,call}=await lab(t);
     const p=await page();
     await p.goto('/');
-    await p.getByRole('link',{name:'record',exact:true}).click({timeout:3000});
+    await p.getByRole('link',{name:'Record',exact:true}).click({timeout:3000});
     await p.locator('#root').fill(root+'/archive');
     await p.locator('#prebuffer').fill('6');
     await p.locator('#defaults button[type=submit]').click();
@@ -155,7 +159,7 @@ test('live: operate two cameras through Record, view together and restart', {
     const dir=root+'/archive';
     const p=await page();
     await p.goto('/');
-    await p.getByRole('link',{name:'record',exact:true}).click();
+    await p.getByRole('link',{name:'Record',exact:true}).click();
     await until(async()=>await p.locator('#root').inputValue()===root);
     let otherMotion;
     for(const name of ['camera','other']){
