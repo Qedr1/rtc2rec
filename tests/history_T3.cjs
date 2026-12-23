@@ -15,7 +15,7 @@ async function history(t,name,mode,size){
     }
     const p=await page();
     await p.goto('/');
-    const link=p.locator('tr[data-id="'+name+'"]').getByRole('link',{name:'records',exact:true});
+    const link=p.locator('article[data-id="'+name+'"]').getByRole('link',{name:'records',exact:true});
     const [tab]=await Promise.all([p.waitForEvent('popup',{timeout:6000}),link.click({timeout:5000})]);
     await tab.getByText('No recordings').waitFor({timeout:5000});
     const record='record?src='+name;

@@ -8,18 +8,18 @@ for (const width of [375, 1280]) test('@visual active navigation and recording s
     const p = await page();
     p.setDefaultTimeout(5000);
     await p.setViewportSize({width,height:800});
-    async function selected(name) {
+    async function selected(name, home = false) {
         const active = p.locator('nav [aria-current]');
         await p.locator('header nav').waitFor({timeout:15000});
         assert.deepEqual(await active.allTextContents(),[name],p.url());
-        assert.equal(await active.evaluate(a=>getComputedStyle(a).backgroundColor),'rgb(33, 101, 72)');
+        assert.equal(await active.evaluate(a=>getComputedStyle(a).backgroundColor),home ? 'rgba(0, 0, 0, 0)' : 'rgb(33, 101, 72)');
         assert.ok(await active.isVisible());
         assert.ok(await p.locator('nav').evaluate(n=>n.scrollWidth<=n.clientWidth));
     }
     await p.goto('/');
     assert.equal(await p.title(),'rtc2rec');
-    await selected('rtc2rec');
-    const badge = p.locator('tr[data-id=b] .record-state');
+    await selected('rtc2rec', true);
+    const badge = p.locator('article[data-id=b] .record-state');
     await badge.hover();
     assert.ok(await badge.evaluate(el=>el.tabIndex < 0 && !el.closest('a,button') &&
         getComputedStyle(el).textDecorationLine === 'none'));
@@ -35,8 +35,8 @@ for (const width of [375, 1280]) test('@visual active navigation and recording s
     }
     assert.equal(new URL(p.url()).pathname,'/net.html');
     await p.locator('nav').getByRole('link',{name:'rtc2rec',exact:true}).click();
-    await selected('rtc2rec');
-    await p.locator('tr[data-id=a]').getByRole('link',{name:'links'}).click();
+    await selected('rtc2rec', true);
+    await p.locator('article[data-id=a]').getByRole('link',{name:'links'}).click();
     await selected('rtc2rec');
     await p.goto('/records_T3.html?src=a&path=2025');
     await selected('Record');

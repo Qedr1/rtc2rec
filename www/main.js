@@ -134,7 +134,7 @@ document.head.innerHTML += `
 document.body.innerHTML = `
 <header>
     <nav>
-        <a href="index.html"><b>rtc2rec</b></a>
+        <a href="index.html"><b>rtc<span>2</span>rec</b></a>
         <a href="add.html">Add</a>
         <a href="config.html">Config</a>
         <a href="record.html">Record</a>

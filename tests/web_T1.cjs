@@ -33,7 +33,7 @@ test('index: record and viewer checkboxes are independent across refreshes',asyn
     const {call,page}=await lab(t);
     const p=await page();
     await p.goto('/');
-    const row=p.locator('tr[data-id=a]');
+    const row=p.locator('article[data-id=a]');
     const full=row.getByLabel('Full record');
     const motion=row.getByLabel('Motion detect only');
     await p.locator('#selectall').check();
@@ -176,7 +176,7 @@ test('live: operate two cameras through Record, view together and restart', {
     await p.locator('#defaults button[type=submit]').click();
     await until(async()=> (await call('record/config')).root===dir);
     await p.goto('/');
-    const row=name=>p.locator('tr[data-id='+name+']');
+    const row=name=>p.locator('article[data-id='+name+']');
     const full=row('other').getByLabel('Full record');
     const motion=row('camera').getByLabel('Motion detect only');
     const status=name=>call('record?src='+name);

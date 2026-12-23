@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {lab} = require('./lab_T1.cjs');
 
-for (const width of [320, 375, 520, 640, 641, 1280]) test('@visual camera list and actions at ' + width, async t => {
+for (const [width, columns] of [[320,1],[390,1],[659,1],[660,2],[1011,2],[1012,3],[1280,3],[1920,3]]) test('@visual camera list and actions at ' + width, async t => {
     const {page, call} = await lab(t);
     const p = await page();
     p.setDefaultTimeout(6000);
@@ -13,22 +13,34 @@ for (const width of [320, 375, 520, 640, 641, 1280]) test('@visual camera list a
     const name = 'Front & back #1 <test> ' + 'x'.repeat(70);
     await call('streams?name=' + encodeURIComponent(name) + '&src=rtsp://127.0.0.1:1/test', undefined, 200, 'PUT');
     await p.goto('/');
-    await p.locator('tbody tr').first().waitFor();
-    assert.deepEqual(await p.locator('th').allTextContents(), ['Cams','Record']);
-    const header = await p.locator('thead tr').boundingBox();
-    const first = await p.locator('tbody tr').first().boundingBox();
-    assert.ok(Math.abs(header.width - first.width) < 1);
+    const cards = p.getByRole('article');
+    await cards.nth(2).waitFor();
+    assert.equal(await p.locator('.all small').innerText(),'3');
+    assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(8, 20, 36)');
+    assert.equal(await p.locator('.controls button').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(67, 222, 209)');
+    const grid = await p.locator('#streams').boundingBox();
+    const boxes = await cards.evaluateAll(list=>list.map(el=>el.getBoundingClientRect().toJSON()));
+    assert.equal(boxes.filter(b=>b.y===boxes[0].y).length,columns);
+    assert.equal(boxes[0].left,grid.x);
+    assert.ok(Math.abs(boxes[columns-1].right-(grid.x+grid.width)) < 1);
+    if (width>=1120) assert.equal(boxes[0].width,348);
+    for (const [i,box] of boxes.entries()) {
+        for (const next of boxes.slice(i+1)) assert.ok(box.right < next.left || box.bottom < next.top);
+    }
     const tabs = await p.locator('nav a').evaluateAll(tabs=>tabs.map(tab=>tab.offsetTop));
     assert.equal(new Set(tabs).size,1);
     for (const id of ['a','b',name]) {
-        const row = p.locator('tbody tr').filter({has:p.getByRole('link',{name:id,exact:true})});
-        const link = row.getByRole('link',{name:id,exact:true});
+        const camera = cards.filter({has:p.getByRole('link',{name:id,exact:true})});
+        const link = camera.getByRole('link',{name:id,exact:true});
         await link.waitFor();
-        assert.equal(await row.locator('td').count(),2);
-        const camera = row.locator('td').first();
         const status = camera.getByRole('img',{name:id === name ? 'Offline' : 'Online'});
         await status.waitFor({timeout:15000});
         const label = await link.boundingBox();
+        const badge = await camera.locator('.record-state').boundingBox();
+        const edge = await camera.boundingBox();
+        assert.ok(badge.x + badge.width <= edge.x + edge.width);
+        if (id===name) assert.ok(badge.y >= label.y + label.height);
+        else assert.ok(badge.x >= label.x + label.width && badge.y < label.y + label.height);
         const font = await link.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
         assert.ok(Math.abs(font - 17 * 4 / 3) < 0.01);
         const dot = await status.boundingBox();
@@ -43,7 +55,8 @@ for (const width of [320, 375, 520, 640, 641, 1280]) test('@visual camera list a
             const svg = await icon.locator('svg').boundingBox();
             const hit = await icon.boundingBox();
             assert.ok(Math.abs(svg.width - 24) < 0.01 && Math.abs(svg.height - 24) < 0.01);
-            assert.ok(svg.y >= label.y + label.height);
+            assert.ok(hit.y >= Math.max(label.y + label.height, badge.y + badge.height));
+            assert.ok(hit.x >= edge.x && hit.x + hit.width <= edge.x + edge.width);
             assert.ok(Math.abs(hit.width - 36) < 0.01 && Math.abs(hit.height - 36) < 0.01);
             if (last) {
                 assert.equal(hit.y,last.y);
@@ -53,7 +66,9 @@ for (const width of [320, 375, 520, 640, 641, 1280]) test('@visual camera list a
         }
     }
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
-    const a = p.locator('tr[data-id=a]');
+    const a = p.locator('article[data-id=a]');
+    await a.getByRole('checkbox',{name:'Select a',exact:true}).check();
+    assert.equal(await a.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(67, 222, 209)');
     const title = a.getByRole('link',{name:'a',exact:true});
     if (width <= 640) await title.click();
     else await title.press('Enter');

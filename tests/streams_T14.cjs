@@ -36,7 +36,7 @@ test('cams: idle RTSP video loss and recovery on the open home page',async t=>{
     await call('streams?name=door&src=rtsp://'+source.rtsp+'/a',undefined,200,'PUT');
     const p = await page();
     await p.goto('/');
-    const row = p.locator('tr[data-id=door]');
+    const row = p.locator('article[data-id=door]');
     const status = (name,timeout) => row.getByRole('img',{name,exact:true}).waitFor({timeout});
     await status('Checking',5000);
     await status('Online',15000);
@@ -55,7 +55,7 @@ test('cams: open actions, select cameras, record and confirm deletion',async t=>
     const p = await page();
     p.setDefaultTimeout(8000);
     await p.goto('/');
-    const row = p.locator('tr[data-id=a]');
+    const row = p.locator('article[data-id=a]');
     const action = name=>row.getByRole('link',{name,exact:true});
     const popup = p.waitForEvent('popup');
     await action('records').click();
@@ -77,6 +77,7 @@ test('cams: open actions, select cameras, record and confirm deletion',async t=>
     await p.waitForURL('**/stream.html?src=a');
     await p.goto('/');
     await p.locator('#selectall').check();
+    await p.getByLabel('hls',{exact:true}).uncheck();
     const full = row.getByLabel('Full record');
     assert.ok(!await full.isChecked());
     await full.check();
@@ -88,6 +89,7 @@ test('cams: open actions, select cameras, record and confirm deletion',async t=>
     await until(async()=> (await call('record?src=a')).mode === 'off');
     await p.getByRole('button',{name:'stream',exact:true}).click();
     await p.waitForURL('**/stream.html?*');
+    assert.equal(new URL(p.url()).searchParams.get('mode'),'webrtc,mse,mjpeg');
     assert.deepEqual(new URL(p.url()).searchParams.getAll('src').sort(),['a','b']);
     await p.goto('/');
     const button = row.getByRole('button',{name:'delete',exact:true});
@@ -104,6 +106,7 @@ test('cams: open actions, select cameras, record and confirm deletion',async t=>
         if (value==='b') assert.ok((await call('streams')).a);
     }
     await row.waitFor({state:'detached'});
+    assert.equal(await p.locator('.all small').innerText(),'1');
     await p.close();
     await stop();
     await start();
