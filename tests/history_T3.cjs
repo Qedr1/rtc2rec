@@ -39,7 +39,9 @@ async function history(t,name,mode,size){
     await tab.setViewportSize({width:1280,height:800});
     const box=await tile.boundingBox();
     assert.equal(box.width,256);
-    assert.equal(box.height,canvas[1]);
+    const displayed=await tile.locator('canvas').boundingBox();
+    assert.ok(Math.abs(box.height-canvas[1])<0.001);
+    assert.ok(Math.abs(box.height-displayed.height)<0.001 && box.width===displayed.width);
     assert.ok(await tile.evaluate(button=>{
         const stamp=button.querySelector('.stamp').getBoundingClientRect();
         const badge=button.querySelector('.badge').getBoundingClientRect();

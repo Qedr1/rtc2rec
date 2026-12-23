@@ -5,25 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="assets/editor_T17.css">
     <title>Config - rtc2rec</title>
-    <style>
-        html, body {
-            height: 100%;
-        }
-
-        #config {
-            flex: 1 1 auto;
-            border-top: 1px solid #ccc;
-            min-height: 300px;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/theme_T22.css">
+    <link rel="stylesheet" href="assets/pages_T22.css">
 </head>
-<body>
+<body class="workspace">
 
 <script src="main.js"></script>
 
 <main>
-    <div>
-        <button id="save">Save & Restart</button>
+    <div class="toolbar">
+        <button id="save" class="primary">Save & Restart</button>
         <button id="suggest" title="ctrl + space">Suggest</button>
     </div>
 </main>
@@ -109,10 +100,26 @@
 
         ensureYamlLanguage();
 
-        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        monaco.editor.setTheme(prefersDark ? 'vs-dark' : 'vs');
+        monaco.editor.defineTheme('rtc2rec', {
+            base: 'vs-dark',
+            inherit: true,
+            rules: [],
+            colors: {
+                'editor.background': window.themeColor('bg'),
+                'editor.foreground': window.themeColor('text'),
+                'editor.lineHighlightBackground': window.themeColor('panel'),
+                'editor.selectionBackground': window.themeColor('hover'),
+                'editorCursor.foreground': window.themeColor('accent'),
+                'editorLineNumber.foreground': window.themeColor('muted'),
+                'editorLineNumber.activeForeground': window.themeColor('accent'),
+                'editorWidget.background': window.themeColor('panel'),
+                'editorWidget.border': window.themeColor('edge'),
+                'focusBorder': window.themeColor('accent'),
+            },
+        });
 
         const editor = monaco.editor.create(container, {
+            theme: 'rtc2rec',
             language: 'yaml',
             minimap: {enabled: false},
             automaticLayout: true,
@@ -1165,14 +1172,6 @@
                 }
             });
         };
-
-        const layout = () => {
-            const top = container.getBoundingClientRect().top;
-            container.style.height = `${Math.max(200, window.innerHeight - top)}px`;
-            editor.layout();
-        };
-        window.addEventListener('resize', layout);
-        layout();
 
         let dump;
 

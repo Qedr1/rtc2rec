@@ -19,15 +19,15 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 
 ## Home page
 
-[![Desktop home page with labeled controls and the mobile layout alongside it. Camera 01 is online and waiting for motion.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
+[![Desktop and mobile camera cards. Camera 01 is waiting for motion and Camera 02 is recording continuously.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
 
-On mobile, recording controls sit below the camera actions. Select the image to enlarge it.
+Camera cards sit side by side on wide screens and stack on phones. Each card shows the recording status after the camera name and the recording controls below the action icons. Select the image to enlarge it.
 
-The screenshots use a sample camera name. Private settings are hidden and camera footage is blurred.
+The screenshots use sample camera names. Private settings are hidden and video is blurred.
 
 ### Live video and camera status
 
-Select a camera name in **Cams** to watch it live. To watch several cameras together, check their boxes or use the checkbox in the **Cams** header to select all. Choose which playback modes to allow (WebRTC, MSE, HLS or MJPEG), then select **stream** above the list. Selecting cameras for viewing leaves recording unchanged.
+Select a camera name to watch it live. To watch several cameras together, check their boxes or use the checkbox next to **Cameras** to select all. Choose which playback modes to allow (WebRTC, MSE, HLS or MJPEG), then select **Stream** above the cards. Selecting cameras for viewing leaves recording unchanged.
 
 The dot before each camera name shows **camera status**. While the page is open, the server checks for video about every 30 seconds, even when nobody is watching or recording.
 
@@ -50,7 +50,7 @@ The icons below each camera name appear in this order.
 
 ### Recording status and controls
 
-In the **Record** column, select **Full record** or **Motion detect only** for a camera. Clear the selected mode to stop recording. If motion detection becomes unavailable while motion mode is enabled, use **Stop motion recording**.
+On the camera card, select **Full record** or **Motion detect only**. Clear the selected mode to stop recording. If motion detection becomes unavailable while motion mode is enabled, use **Stop motion recording**.
 
 The **recording status** badge updates automatically about once a second. In motion mode, **Waiting** changes to **Recording** when motion triggers a clip and returns to **Waiting** when the clip ends. **Off** means recording is disabled. The badge also shows **Saving** while a change is pending and reports recording or ONVIF errors.
 
@@ -62,7 +62,7 @@ Both projects stream live video. This table compares the built-in features of rt
 
 | Feature | rtc2rec | go2rtc |
 | --- | --- | --- |
-| Home page | Select a camera name to watch live. Use the icons below it to open the archive and other tools. Change recording modes in the same row. | Select streams with checkboxes and open tools through text links. |
+| Home page | Select a camera name to watch live. Open the archive, use other tools and change recording modes on the same card. | Select streams with checkboxes and open tools through text links. |
 | Camera and recording status | Checks for video even on idle cameras. Shows recording status separately. | The [online column](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/www/index.html) counts stream consumers. An idle camera can show zero. |
 | Local web interface | Serves the editor, player libraries, connection map, QR code generator, icons and manifest from the recorder itself. | Some pages load libraries from a CDN and icons from go2rtc.org. |
 | Continuous recording | Records around the clock, even with no viewers. Automatically splits each camera’s stream into MP4 clips. | Can [record to a single file](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/internal/app/README.md#recording) or [capture MP4 on request](https://github.com/AlexxIT/go2rtc/blob/d9f8b7ab499831d312135a34bd5ed6d03cd776dc/internal/mp4/README.md#record-from-h264-or-h265-camera). Automatic file rotation requires external tools. |
@@ -134,7 +134,7 @@ Choose the year, month, day, and hour in the server’s local time. Previews sho
 
 Use the links above the previews to go back to the camera, year, month or day.
 
-[![Archive path and three blurred motion clips with trigger times and playback buttons](website/public/images/rtc2rec-archive.png)](website/public/images/rtc2rec-archive.png)
+[![Archive path and three blurred clip previews with timestamps](website/public/images/rtc2rec-archive.png)](website/public/images/rtc2rec-archive.png)
 
 ### Built-in player
 

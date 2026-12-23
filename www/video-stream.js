@@ -27,26 +27,6 @@ class VideoStream extends VideoRTC {
         super.oninit();
 
         this.innerHTML = `
-        <style>
-        video-stream {
-            position: relative;
-        }
-        /*noinspection CssInvalidPseudoSelector*/
-        video-stream video.mse::-webkit-media-controls-timeline {
-            display: none;
-        }
-        .info {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 12px;
-            color: white;
-            display: flex;
-            justify-content: space-between;
-            pointer-events: none;
-        }
-        </style>
         <div class="info">
             <div class="status"></div>
             <div class="mode"></div>

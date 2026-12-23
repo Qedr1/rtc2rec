@@ -4,26 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>links - rtc2rec</title>
-    <style>
-        div > li {
-            list-style-type: none;
-            padding-left: 10px;
-            position: relative;
-        }
-
-        div > li:before {
-            content: "-";
-            position: absolute;
-            left: 0;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/theme_T22.css">
+    <link rel="stylesheet" href="assets/pages_T22.css">
 </head>
 <body>
 
 <script src="main.js"></script>
 
-<main>
-    <div id="links"></div>
+<main class="links">
+    <div class="panel" id="links"></div>
     <script>
         const src = new URLSearchParams(location.search).get('src').replace(/[<">]/g, ''); // sanitize
 
@@ -71,7 +60,7 @@
         });
     </script>
 
-    <div id="homekit" style="display: none">
+    <div class="panel" id="homekit" hidden>
         <h2>HomeKit server</h2>
     </div>
     <script>
@@ -80,7 +69,7 @@
 
             const div = document.querySelector('#homekit');
             div.innerHTML += `<div><a href="${r.url}">info.json</a> page with active connections</div>`;
-            div.style = '';
+            div.hidden = false;
 
             /** @type {{name: string, category_id: string, setup_code: string, setup_id: string, setup_uri: string}} */
             const data = await r.json();
@@ -107,7 +96,7 @@ Setup Code: ${data.setup_code}</pre>
         });
     </script>
 
-    <div>
+    <div class="panel">
         <h2>Play audio</h2>
         <label><input type="radio" name="play" value="file" checked>
             file - play remote (https://example.com/song.mp3) or local (/media/song.mp3) file
@@ -135,7 +124,7 @@ Setup Code: ${data.setup_code}</pre>
         });
     </script>
 
-    <div>
+    <div class="panel">
         <h2>Publish stream</h2>
         <pre>YouTube:  rtmps://xxx.rtmp.youtube.com/live2/xxxx-xxxx-xxxx-xxxx-xxxx
 Telegram: rtmps://xxx-x.rtmp.t.me/s/xxxxxxxxxx:xxxxxxxxxxxxxxxxxxxxxx</pre>
@@ -153,7 +142,7 @@ Telegram: rtmps://xxx-x.rtmp.t.me/s/xxxxxxxxxx:xxxxxxxxxxxxxxxxxxxxxx</pre>
         });
     </script>
 
-    <div id="webrtc">
+    <div class="panel" id="webrtc">
         <h2>WebRTC Magic</h2>
         <label><input type="radio" name="webrtc" value="video+audio" checked>
             video+audio = simple viewer
@@ -198,17 +187,17 @@ Telegram: rtmps://xxx-x.rtmp.t.me/s/xxxxxxxxxx:xxxxxxxxxxxxxxxxxxxxxx</pre>
         function onshareadd(r) {
             document.getElementById('shareget').dataset['auth'] = `share=${r.share}&pwd=${r.pwd}`;
 
-            document.getElementById('shareadd').style.display = 'none';
-            document.getElementById('shareget').style.display = '';
-            document.getElementById('sharedel').style.display = '';
+            document.getElementById('shareadd').hidden = true;
+            document.getElementById('shareget').hidden = false;
+            document.getElementById('sharedel').hidden = false;
 
             webrtcLinksUpdate();
         }
 
         function onsharedel() {
-            document.getElementById('shareadd').style.display = '';
-            document.getElementById('shareget').style.display = 'none';
-            document.getElementById('sharedel').style.display = 'none';
+            document.getElementById('shareadd').hidden = false;
+            document.getElementById('shareget').hidden = true;
+            document.getElementById('sharedel').hidden = true;
         }
 
         function copyTextToClipboard(text) {
@@ -220,7 +209,7 @@ Telegram: rtmps://xxx-x.rtmp.t.me/s/xxxxxxxxxx:xxxxxxxxxxxxxxxxxxxxxx</pre>
             } else {
                 const textarea = document.createElement('textarea');
                 textarea.value = text;
-                textarea.style.opacity = '0';
+                textarea.className = 'clipboard';
                 document.body.appendChild(textarea);
 
                 textarea.focus();

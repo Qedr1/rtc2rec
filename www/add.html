@@ -4,24 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add - rtc2rec</title>
-    <style>
-        main > button {
-            background-color: #444;
-            color: white;
-            cursor: pointer;
-            padding: 14px;
-            width: 100%;
-            border: none;
-            text-align: left;
-            font-size: 16px;
-            font-weight: bold;
-        }
-
-        main > div {
-            display: none;
-            gap: 10px;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/theme_T22.css">
+    <link rel="stylesheet" href="assets/pages_T22.css">
 </head>
 <body>
 
@@ -31,7 +15,7 @@
     function drawTable(table, data) {
         const cols = ['id', 'name', 'info', 'url', 'location'];
         const th = (row) => cols.reduce((html, k) => k in row ? `${html}<th>${k}</th>` : html, '<tr>') + '</tr>';
-        const td = (row) => cols.reduce((html, k) => k in row ? `${html}<td style="word-break: break-word; white-space: normal;">${row[k]}</td>` : html, '<tr>') + '</tr>';
+        const td = (row) => cols.reduce((html, k) => k in row ? `${html}<td data-label="${k}">${row[k]}</td>` : html, '<tr>') + '</tr>';
 
         const thead = th(data.sources[0]);
         const tbody = data.sources.reduce((html, source) => `${html}${td(source)}`, '');
@@ -53,9 +37,18 @@
     }
 </script>
 
-<main>
-    <button id="stream">Temporary stream</button>
-    <div>
+<main class="sources">
+    <h1>Add</h1>
+    <script>
+        document.querySelector('.sources').addEventListener('click', ev => {
+            const button = ev.target.closest('.sources > button');
+            if (!button) return;
+            button.setAttribute('aria-expanded', 'true');
+            button.nextElementSibling.hidden = false;
+        });
+    </script>
+    <button class="panel" aria-expanded="false" id="stream">Temporary stream</button>
+    <div class="panel" hidden>
         <form id="stream-form">
             <input type="text" name="name" placeholder="name">
             <input type="text" name="src" placeholder="url" required size="30">
@@ -63,10 +56,6 @@
         </form>
     </div>
     <script>
-        document.getElementById('stream').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
-        });
-
         document.getElementById('stream-form').addEventListener('submit', async ev => {
             ev.preventDefault();
 
@@ -80,20 +69,19 @@
     </script>
 
 
-    <button id="alsa">ALSA (Linux audio)</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="alsa">ALSA (Linux audio)</button>
+    <div class="panel" hidden>
         <table id="alsa-table"></table>
     </div>
     <script>
-        document.getElementById('alsa').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('alsa').addEventListener('click', async () => {
             await getSources('alsa-table', 'api/alsa');
         });
     </script>
 
 
-    <button id="homekit">Apple HomeKit</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="homekit">Apple HomeKit</button>
+    <div class="panel" hidden>
         <form id="homekit-pair">
             <input type="text" name="id" placeholder="stream id" required>
             <input type="text" name="src" placeholder="src" required size="30">
@@ -122,8 +110,7 @@
             });
         }
 
-        document.getElementById('homekit').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('homekit').addEventListener('click', async () => {
             await reloadHomeKit();
         });
 
@@ -162,44 +149,41 @@
     </script>
 
 
-    <button id="dvrip">DVRIP</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="dvrip">DVRIP</button>
+    <div class="panel" hidden>
         <table id="dvrip-table"></table>
     </div>
     <script>
-        document.getElementById('dvrip').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('dvrip').addEventListener('click', async () => {
             await getSources('dvrip-table', 'api/dvrip');
         });
     </script>
 
 
-    <button id="devices">FFmpeg Devices (USB)</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="devices">FFmpeg Devices (USB)</button>
+    <div class="panel" hidden>
         <table id="devices-table"></table>
     </div>
     <script>
-        document.getElementById('devices').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('devices').addEventListener('click', async () => {
             await getSources('devices-table', 'api/ffmpeg/devices');
         });
     </script>
 
 
-    <button id="hardware">FFmpeg Hardware</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="hardware">FFmpeg Hardware</button>
+    <div class="panel" hidden>
         <table id="hardware-table"></table>
     </div>
     <script>
-        document.getElementById('hardware').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('hardware').addEventListener('click', async () => {
             await getSources('hardware-table', 'api/ffmpeg/hardware');
         });
     </script>
 
 
-    <button id="nest">Google Nest</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="nest">Google Nest</button>
+    <div class="panel" hidden>
         <form id="nest-form">
             <input type="text" name="client_id" placeholder="client_id" required>
             <input type="text" name="client_secret" placeholder="client_secret" required>
@@ -210,10 +194,6 @@
         <table id="nest-table"></table>
     </div>
     <script>
-        document.getElementById('nest').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
-        });
-
         document.getElementById('nest-form').addEventListener('submit', async ev => {
             ev.preventDefault();
 
@@ -225,32 +205,30 @@
         });
     </script>
 
-    <button id="gopro">GoPro</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="gopro">GoPro</button>
+    <div class="panel" hidden>
         <table id="gopro-table"></table>
     </div>
     <script>
-        document.getElementById('gopro').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('gopro').addEventListener('click', async () => {
             await getSources('gopro-table', 'api/gopro');
         });
     </script>
 
 
-    <button id="hass">Home Assistant</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="hass">Home Assistant</button>
+    <div class="panel" hidden>
         <table id="hass-table"></table>
     </div>
     <script>
-        document.getElementById('hass').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('hass').addEventListener('click', async () => {
             await getSources('hass-table', 'api/hass');
         });
     </script>
 
 
-    <button id="onvif">ONVIF</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="onvif">ONVIF</button>
+    <div class="panel" hidden>
         <form id="onvif-form">
             <input type="text" name="src" placeholder="onvif://user:pass@192.168.1.123:80" required size="30">
             <button type="submit">test</button>
@@ -258,8 +236,7 @@
         <table id="onvif-table"></table>
     </div>
     <script>
-        document.getElementById('onvif').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('onvif').addEventListener('click', async () => {
             await getSources('onvif-table', 'api/onvif');
         });
 
@@ -274,12 +251,12 @@
     </script>
 
 
-    <button id="ring">Ring</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="ring">Ring</button>
+    <div class="panel" hidden>
         <form id="ring-credentials-form">
             <input type="email" name="email" placeholder="email" required>
             <input type="password" name="password" placeholder="password" required>
-            <div id="tfa-field" style="display: none">
+            <div id="tfa-field" hidden>
                 <input type="text" name="code" placeholder="2FA code">
                 <div id="tfa-prompt"></div>
             </div>
@@ -292,10 +269,6 @@
         <table id="ring-table"></table>
     </div>
     <script>
-        document.getElementById('ring').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
-        });
-
         async function handleRingAuth(ev) {
             ev.preventDefault();
 
@@ -317,7 +290,7 @@
             table.innerText = '';
 
             if (data.needs_2fa) {
-                document.getElementById('tfa-field').style.display = 'block';
+                document.getElementById('tfa-field').hidden = false;
                 document.getElementById('tfa-prompt').textContent = data.prompt || 'Enter 2FA code';
                 return;
             }
@@ -330,8 +303,8 @@
     </script>
 
 
-    <button id="tuya">Tuya</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="tuya">Tuya</button>
+    <div class="panel" hidden>
         <form id="tuya-credentials-form">
             <select name="region" required>
                 <option value="protect-eu.ismartlife.me">EU Central</option>
@@ -349,10 +322,6 @@
         <table id="tuya-table"></table>
     </div>
     <script>
-        document.getElementById('tuya').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
-        });
-
         document.getElementById('tuya-credentials-form').addEventListener('submit', async ev => {
             ev.preventDefault();
 
@@ -378,8 +347,8 @@
     </script>
 
 
-    <button id="roborock">Roborock</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="roborock">Roborock</button>
+    <div class="panel" hidden>
         <form id="roborock-form">
             <input type="text" name="username" placeholder="username" required>
             <input type="password" name="password" placeholder="password" required>
@@ -389,8 +358,7 @@
         </table>
     </div>
     <script>
-        document.getElementById('roborock').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('roborock').addEventListener('click', async () => {
             await getSources('roborock-table', 'api/roborock');
         });
 
@@ -402,21 +370,20 @@
     </script>
 
 
-    <button id="v4l2">V4L2 (Linux video)</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="v4l2">V4L2 (Linux video)</button>
+    <div class="panel" hidden>
         <table id="v4l2-table"></table>
     </div>
     <script>
-        document.getElementById('v4l2').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('v4l2').addEventListener('click', async () => {
             await getSources('v4l2-table', 'api/v4l2');
         });
     </script>
 
 
-    <button id="wyze">Wyze</button>
-    <div>
-        <p style="margin: 5px 0; font-size: 12px; color: #888;">
+    <button class="panel" aria-expanded="false" id="wyze">Wyze</button>
+    <div class="panel" hidden>
+        <p class="hint">
             API Key required: <a href="https://support.wyze.com/hc/en-us/articles/16129834216731" target="_blank">Get your API Key</a>
         </p>
         <form id="wyze-login-form">
@@ -433,8 +400,7 @@
         <table id="wyze-table"></table>
     </div>
     <script>
-        async function wyzeReload(ev) {
-            if (ev) ev.target.nextElementSibling.style.display = 'grid';
+        async function wyzeReload() {
 
             const r = await fetch(new URL('api/wyze', location.href), {'cache': 'no-cache'});
             const data = await r.json();
@@ -472,8 +438,8 @@
     </script>
 
 
-    <button id="xiaomi">Xiaomi</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="xiaomi">Xiaomi</button>
+    <div class="panel" hidden>
         <form id="xiaomi-login-form">
             <input type="text" name="username" placeholder="username" required>
             <input type="password" name="password" placeholder="password" required>
@@ -505,12 +471,11 @@
         <table id="xiaomi-table"></table>
     </div>
     <script>
-        async function xiaomiReload(ev) {
-            if (ev) ev.target.nextElementSibling.style.display = 'grid';
+        async function xiaomiReload() {
 
-            document.getElementById('xiaomi-login-form').style.display = 'flex';
-            document.getElementById('xiaomi-captcha-form').style.display = 'none';
-            document.getElementById('xiaomi-verify-form').style.display = 'none';
+            document.getElementById('xiaomi-login-form').hidden = false;
+            document.getElementById('xiaomi-captcha-form').hidden = true;
+            document.getElementById('xiaomi-verify-form').hidden = true;
 
             const r = await fetch(new URL('api/xiaomi', location.href), {'cache': 'no-cache'});
             const data = await r.json();
@@ -527,12 +492,12 @@
             if (r.status === 401) {
                 /** @type {{captcha: string, verify_email: string, verify_phone: string}} */
                 const data = await r.json();
-                document.getElementById('xiaomi-login-form').style.display = 'none';
+                document.getElementById('xiaomi-login-form').hidden = true;
                 if (data.captcha) {
-                    document.getElementById('xiaomi-captcha-form').style.display = 'flex';
+                    document.getElementById('xiaomi-captcha-form').hidden = false;
                     document.getElementById('xiaomi-captcha').src = 'data:image/jpeg;base64,' + data.captcha;
                 } else {
-                    document.getElementById('xiaomi-verify-form').style.display = 'flex';
+                    document.getElementById('xiaomi-verify-form').hidden = false;
                     document.getElementById('xiaomi-verify').innerText = data.verify_email || data.verify_phone;
                 }
             } else if (r.ok) {
@@ -555,13 +520,12 @@
     </script>
 
 
-    <button id="webtorrent">WebTorrent Shares</button>
-    <div>
+    <button class="panel" aria-expanded="false" id="webtorrent">WebTorrent Shares</button>
+    <div class="panel" hidden>
         <table id="webtorrent-table"></table>
     </div>
     <script>
-        document.getElementById('webtorrent').addEventListener('click', async ev => {
-            ev.target.nextElementSibling.style.display = 'grid';
+        document.getElementById('webtorrent').addEventListener('click', async () => {
             await getSources('webtorrent-table', 'api/webtorrent');
         });
     </script>

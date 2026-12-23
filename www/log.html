@@ -4,53 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log - rtc2rec</title>
-    <style>
-        main > div {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        table tbody {
-            font-size: 13px;
-        }
-
-        .trace {
-            color: #585858 !important;
-        }
-
-        .debug {
-            color: #808080 !important;
-        }
-
-        .info {
-            color: #0174DF !important;
-        }
-
-        .warn {
-            color: #FF9966 !important;
-        }
-
-        .error {
-            color: #DF0101 !important;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/theme_T22.css">
+    <link rel="stylesheet" href="assets/pages_T22.css">
 </head>
 <body>
 
 <script src="main.js"></script>
 
 <main>
-    <div>
+    <div class="toolbar">
+        <button id="update" aria-pressed="true">Auto Update: ON</button>
+        <button id="reverse" aria-pressed="false">Reverse Log Order: OFF</button>
         <button id="clean">Clean</button>
-        <button id="update">Auto Update: ON</button>
-        <button id="reverse">Reverse Log Order: OFF</button>
     </div>
-    <table>
+    <table class="panel">
         <thead>
         <tr>
-            <th style="width: 100px">Time</th>
-            <th style="width: 40px">Level</th>
+            <th>Time</th>
+            <th>Level</th>
             <th>Message</th>
         </tr>
         </thead>
@@ -124,6 +95,7 @@
     update.textContent = `Auto Update: ${autoUpdateEnabled ? 'ON' : 'OFF'}`;
     update.addEventListener('click', () => {
         autoUpdateEnabled = !autoUpdateEnabled;
+        update.setAttribute('aria-pressed', autoUpdateEnabled);
         update.textContent = `Auto Update: ${autoUpdateEnabled ? 'ON' : 'OFF'}`;
     });
 
@@ -131,6 +103,7 @@
     reverseBtn.textContent = `Reverse Log Order: ${reverseOrder ? 'ON' : 'OFF'}`;
     reverseBtn.addEventListener('click', () => {
         reverseOrder = !reverseOrder;
+        reverseBtn.setAttribute('aria-pressed', reverseOrder);
         reverseBtn.textContent = `Reverse Log Order: ${reverseOrder ? 'ON' : 'OFF'}`;
         reload(); // Reload logs to apply the new order
     });

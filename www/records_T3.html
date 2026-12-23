@@ -4,43 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>records - rtc2rec</title>
-    <style>
-        #crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:18px; overflow-wrap:anywhere }
-        #crumbs a, #entries a { color:#185493; padding:10px 0 }
-        #entries { display:flex; flex-wrap:wrap; gap:12px }
-        #entries a { background:#f3f5f7; border:1px solid #d5dce1; border-radius:5px; padding:15px 25px; text-decoration:none }
-        #entries a::before { content:""; display:inline-block; width:19px; height:13px; margin-right:10px;
-            border-radius:2px; background:#d89c27; box-shadow:-3px -6px 0 -3px #d89c27 }
-        #entries a:hover { background:#e2ecf6 }
-        #entries button { position:relative; padding:0; border:none; background:#13171b; max-width:100%; align-self:flex-start;
-            overflow:hidden; color:white; text-align:left }
-        canvas { display:block; max-width:100%; height:auto }
-        .stamp, .badge, .note { position:absolute; border-radius:4px; background:rgba(0,0,0,.8); padding:4px 7px; font-size:12px }
-        .stamp { left:6px; bottom:6px; font:600 13px monospace }
-        .badge { right:6px; top:6px }
-        .badge::before { content:"●"; color:#ff4d4d; margin-right:7px }
-        .note { top:50%; left:50%; transform:translate(-50%,-50%) }
-        #entries button:hover { outline:3px solid #3279c3 }
-        dialog { width:min(1100px,94vw); padding:0; background:black; color:white; border:none }
-        dialog::backdrop { background:rgba(0,0,0,.8) }
-        dialog video-stream { display:block; height:min(72vh,65vw) }
-        dialog video { object-fit:contain }
-        dialog .info { right:54px; align-items:center; min-height:42px; text-shadow:0 1px 3px black }
-        dialog .status { overflow-wrap:anywhere; position:absolute; top:54px }
-        dialog .mode { margin-left:auto }
-        .overlay { position:absolute; right:12px; display:grid; place-items:center; padding:0; border:0;
-            width:42px; height:42px; border-radius:50%; color:white; background:rgba(0,0,0,.62) }
-        #time { position:absolute; top:12px; left:12px; padding:5px 8px; border-radius:4px;
-            background:rgba(0,0,0,.65); font:14px monospace; pointer-events:none }
-        #seek { position:absolute; bottom:70px; left:12px; width:calc(100% - 86px); height:36px;
-            margin:0; cursor:pointer; accent-color:white }
-        #close { top:12px }
-        #download { bottom:68px }
-        .overlay:hover, .overlay:focus-visible { background:rgba(0,0,0,.88) }
-        .overlay svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2;
-            stroke-linejoin:round; stroke-linecap:round }
-        .probe { position:fixed; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden }
-    </style>
+    <link rel="stylesheet" href="assets/theme_T22.css">
+    <link rel="stylesheet" href="assets/media_T22.css">
 </head>
 <body>
 <script src="main.js"></script>
@@ -76,6 +41,7 @@
 
     function link(parent, text, path) {
         const a = document.createElement('a');
+        if (parent === entries) a.className = 'panel';
         a.href = '?' + new URLSearchParams({src, path});
         a.textContent = text;
         parent.append(a);

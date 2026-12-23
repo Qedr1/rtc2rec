@@ -1,37 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="viewer">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="../favicon.ico">
     <title>webtorrent - rtc2rec</title>
-    <style>
-        body {
-            background-color: black;
-            margin: 0;
-            padding: 0;
-        }
-
-        html, body, video {
-            height: 100%;
-            width: 100%;
-        }
-
-        div {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            display: flex;
-            flex-direction: column;
-            transform: translateX(-50%) translateY(-50%);
-        }
-    </style>
+    <link rel="stylesheet" href="../assets/theme_T22.css">
+    <link rel="stylesheet" href="../assets/media_T22.css">
 </head>
 <body>
 <video id="video" autoplay controls playsinline muted></video>
-<div id="login">
-    <input id="share" type="text" placeholder="share">
-    <input id="pwd" type="text" placeholder="password">
-    <button id="connect">connect</button>
+<div id="login" class="panel">
+    <h1>WebTorrent</h1>
+    <input id="share" type="text" aria-label="Share" placeholder="Share">
+    <input id="pwd" type="password" aria-label="Password" placeholder="Password">
+    <button id="connect">Connect</button>
 </div>
 <script>
     async function PeerConnection(media) {
@@ -173,7 +155,7 @@
         const share = document.getElementById('share').value;
         const pwd = document.getElementById('pwd').value;
         connect(share, pwd);
-        document.getElementById('login').style.display = 'none';
+        document.getElementById('login').hidden = true;
     });
 
     if (location.hash) {
@@ -183,7 +165,7 @@
         const media = params.get('media');
         const tracker = params.get('tr');
         connect(share, pwd, media, tracker);
-        document.getElementById('login').style.display = 'none';
+        document.getElementById('login').hidden = true;
     }
 </script>
 </body>

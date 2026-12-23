@@ -1,0 +1,193 @@
+:root {
+    color-scheme: dark;
+    --bg: #081424;
+    --header: #0d1d30;
+    --panel: #11243a;
+    --field: #0b1b2e;
+    --edge: #263c54;
+    --rule: #283e55;
+    --outline: #7d96b2;
+    --hover: #193850;
+    --selected: #112b40;
+    --neutral: #243a51;
+    --accent: #43ded1;
+    --accent-hover: #6eece1;
+    --ink: #062032;
+    --text: #f0f6ff;
+    --label: #c6d6e8;
+    --secondary: #b8c9dc;
+    --muted: #91a9c2;
+    --icon: #adc3da;
+    --online: #4adfa7;
+    --offline: #ff818a;
+    --recording: #58eadb;
+    --recording-bg: #104044;
+    --warning: #ffd084;
+    --warning-bg: #40352a;
+    --error: #ff99a2;
+    --error-bg: #482938;
+    --danger: #e48893;
+    --radius: 8px;
+    --panel-radius: 14px;
+    --space: 18px;
+    --gutter: 24px;
+    --video: #000;
+    --overlay: #06121dcc;
+    --shadow: 0 3px 6px #030b141a;
+    accent-color: var(--accent);
+}
+body {
+    margin: 0;
+    font: 14px/1.45 Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+:where(header, main, dialog, #login, video-stream, button, input, select),
+:where(header, main, dialog, #login, video-stream) * { box-sizing: border-box }
+[hidden] { display: none !important }
+:where(header, main, dialog, #login) :focus-visible, #microphone:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+main { display: flex; flex-direction: column; gap: var(--space); padding-block: var(--gutter); overflow-wrap: anywhere }
+main > * { min-width: 0 }
+main a { color: var(--accent); text-underline-offset: 3px }
+main a:hover { color: var(--accent-hover) }
+h1, h2 { margin: 0; line-height: 1.3 }
+h1 { font-size: 23px; letter-spacing: -.35px }
+h2 { font-size: 18px }
+main pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--field); padding: 12px; border-radius: var(--radius) }
+main pre:empty { display: none }
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow);
+}
+
+header { background: var(--header); border-bottom: 1px solid var(--edge) }
+header nav, body main { width: min(100%, 1120px); margin: 0 auto; padding-inline: var(--gutter) }
+header nav { display: flex; flex-wrap: wrap; gap: 4px }
+header nav a {
+    color: var(--secondary);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    font-size: 15px;
+    line-height: 1.2;
+    font-weight: 500;
+    padding: 0 16px;
+    min-height: 62px;
+}
+header nav a:hover { color: var(--accent); background: var(--hover) }
+header nav a:first-child {
+    color: var(--text);
+    padding-left: 0;
+    margin-right: 20px;
+    gap: 10px;
+    font-size: 23px;
+    letter-spacing: -.7px;
+}
+header nav b span { color: var(--accent) }
+header nav a:first-child::before {
+    content: "";
+    width: 29px;
+    height: 29px;
+    background: var(--accent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='black' stroke-width='2.7' stroke-linecap='round' d='M3 11V7q0-4 4-4h4m10 0h4q4 0 4 4v4m0 10v4q0 4-4 4h-4m-10 0H7q-4 0-4-4v-4'/%3E%3Ccircle cx='16' cy='16' r='6.3'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+header nav a[aria-current]:not(:first-child) {
+    background: var(--hover);
+    color: var(--accent);
+    box-shadow: inset 0 -3px var(--accent);
+}
+
+.toolbar, main form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+main label { display: flex; align-items: center; color: var(--label); gap: 8px; min-height: 32px; cursor: pointer }
+:where(main, #login) :where(input:not([type=checkbox],[type=radio]), select) {
+    min-width: 0;
+    max-width: 100%;
+    padding: 9px 12px;
+    font: 16px/1.3 Arial, sans-serif;
+    background: var(--field);
+    border: 1px solid #476480;
+    border-radius: var(--radius);
+    color: var(--text);
+}
+main input::placeholder, #login input::placeholder { color: var(--muted) }
+main input[type=radio] { flex: none; margin: 0; width: 18px; height: 18px }
+:where(main, #login) button, #microphone {
+    max-width: 100%;
+    min-height: 40px;
+    padding: 8px 17px;
+    font: 600 15px/1.35 Arial, sans-serif;
+    background: #21364c;
+    color: var(--text);
+    border: 1px solid #3c526d;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+:where(main) button:hover, #microphone:hover { border-color: var(--accent); color: var(--accent) }
+main button.primary, main button[type=submit], #login button {
+    background: var(--accent);
+    color: var(--ink);
+    border-color: transparent;
+}
+main button.primary:hover, main button[type=submit]:hover, #login button:hover { background: var(--accent-hover) }
+main :disabled, #microphone:disabled { opacity: .55; cursor: default }
+main input[type=checkbox] {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-radius: 4px;
+    background: var(--field);
+    border: 1.5px solid var(--outline);
+}
+main input[type=checkbox]:checked { background: var(--accent); border-color: transparent }
+main input[type=checkbox]:checked::after {
+    content: '';
+    width: 8px;
+    height: 4px;
+    border: solid var(--ink);
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+}
+main input[type=checkbox]:hover { border-color: var(--accent) }
+@media (forced-colors: active) {
+    main input[type=checkbox] { appearance: auto }
+    main input[type=checkbox]:checked::after { content: none }
+}
+
+.record-state {
+    font-size: 12px;
+    line-height: 16px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    color: var(--secondary);
+    background: var(--neutral);
+    border-radius: 7px;
+    padding: 4px 9px;
+}
+.record-state[data-state=recording] { color: var(--recording); background: var(--recording-bg) }
+.record-state[data-state=waiting] { color: var(--warning); background: var(--warning-bg) }
+.record-state[data-state=error] { color: var(--error); background: var(--error-bg) }
+
+@media (max-width: 720px) {
+    :root { --gutter: 12px; --space: 12px }
+    header nav { gap: 0; justify-content: space-between }
+    header nav a { min-height: 50px; padding: 0 3px; font-size: 14px }
+    header nav a:first-child { margin-right: 0; gap: 5px; font-size: 18px }
+    header nav a:first-child::before { width: 21px; height: 21px }
+    main { padding-block: 16px }
+    main label, main button { min-height: 36px }
+}
+@media (max-width: 370px) {
+    header nav a { font-size: 13px; padding: 0 2px }
+    header nav a:first-child::before { display: none }
+    main label { font-size: 13px; gap: 6px }
+}

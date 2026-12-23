@@ -36,7 +36,6 @@ class FakeHTMLElement extends FakeEventTarget {
 class FakeVideo extends FakeEventTarget {
     constructor() {
         super();
-        this.style = {};
         this.controls = false;
         this.paused = false;
         this.seeking = false;
@@ -293,7 +292,7 @@ test('connects once and dispatches websocket messages by mode', () => {
     assert.equal(player.wsState, FakeWebSocket.OPEN);
 });
 
-test('creates the video element, applies styles, and installs visibility observer', () => {
+test('creates the inline video element and installs visibility observer', () => {
     const player = new VideoRTC();
     player.background = false;
     player.visibilityCheck = false;
@@ -308,7 +307,7 @@ test('creates the video element, applies styles, and installs visibility observe
     player.onconnect = () => {};
     player.oninit();
     assert.equal(player.video.controls, true);
-    assert.equal(player.video.style.width, '100%');
+    assert.equal(player.video.playsInline, true);
     assert.deepEqual(observed, [player, 0.5]);
 });
 

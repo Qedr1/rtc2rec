@@ -4,37 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Record - rtc2rec</title>
-    <style>
-        main {max-width: 1050px; width: 100%; margin: auto; box-sizing: border-box}
-        h1, h2 {margin-bottom: 4px; font-size: 21px}
-        h2 {font-size: 18px}
-        form.settings {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 16px}
-        form.settings label {display: grid; gap: 6px; font-size: 14px}
-        input[type=number] {padding: 10px; font: inherit; border: 1px solid #ccc; border-radius: 4px}
-        form.settings input, form.settings select {min-width: 0; font-size: 16px}
-        #retention {display: block; box-sizing: border-box; width: 100%; margin: 6px 0}
-        #retention-preview {font-weight: 600; color: #216548}
-        #retention-preview.error {color: #a32121}
-        .wide {grid-column: 1/-1}
-        .actions {display: flex; flex-wrap: wrap; gap: 8px; align-items: center}
-        button[type=submit] {background: #216548; color: white; border-color: #216548}
-        button:disabled {opacity: 0.6}
-        .hint, small {color: #555; font-size: 14px}
-        output, pre, td {overflow-wrap: anywhere; white-space: pre-wrap}
-        output {color: #216548}
-        output.error {color: #a32121}
-        pre {background: #f3f5f4; padding: 12px}
-        pre:empty {display: none}
-        td small {display: block; margin-top: 5px}
-        @media (max-width: 700px) {form.settings {grid-template-columns: minmax(0,1fr)}}
-        @media (max-width: 480px) {main table thead {display: none} main table tr {border-bottom: 1px solid #ccc}}
-    </style>
+    <link rel="stylesheet" href="assets/theme_T22.css">
+    <link rel="stylesheet" href="assets/pages_T22.css">
 </head>
 <body>
 <script src="main.js"></script>
-<main>
+<main class="record">
     <h1>Recording settings</h1>
-    <form id="defaults" class="settings">
+    <form id="defaults" class="panel">
         <label class="wide">Archive root<input id="root" type="text" required placeholder="/mnt/4tb/cam" pattern="/.*"></label>
         <div class="wide hint">Files are stored in a separate folder for each stream. Changing the root leaves existing recordings in place.</div>
         <div class="wide">
@@ -43,29 +20,29 @@
             <div id="retention-preview" aria-live="polite"></div>
             <small id="retention-help">Every hour, recordings older than this limit are deleted for all cameras. Enter 24*7 for a week or 0 to disable cleanup.</small>
         </div>
-        <div class="wide actions"><button type="submit">Save defaults</button><output role="status"></output></div>
+        <div class="wide toolbar"><button type="submit">Save defaults</button><output role="status"></output></div>
     </form>
     <h2>Cameras</h2>
-    <table>
+    <table class="panel">
         <thead><tr><th>Stream</th><th>Mode</th><th>ONVIF</th><th>Status</th><th>Settings</th></tr></thead>
         <tbody></tbody>
     </table>
     <section hidden>
         <h2 id="title"></h2>
-        <form id="camera" class="settings">
+        <form id="camera" class="panel">
             <label>Mode<select id="mode">
                 <option value="off">Off</option>
                 <option value="full">Full record</option>
                 <option value="motion" hidden disabled>Motion detect only</option>
             </select></label>
             <div class="wide hint">Blank intervals inherit the defaults shown in each field.</div>
-            <div class="wide actions"><button type="button" id="inherit">Use default intervals</button></div>
+            <div class="wide toolbar"><button type="button" id="inherit">Use default intervals</button></div>
             <label class="wide">ONVIF address<input type="text" id="address" placeholder="Enter host:port"></label>
             <label>Username<input id="user" type="text" autocomplete="off"></label>
             <label>Password<input id="password" type="password" autocomplete="new-password"></label>
             <button type="button" id="reuse">Use stream credentials</button>
             <div class="wide hint" id="credential-note"></div>
-            <div class="wide actions">
+            <div class="wide toolbar">
                 <button type="submit">Save camera</button>
                 <button type="button" id="probe">Probe saved settings</button>
                 <output role="status"></output>
@@ -103,7 +80,7 @@
             input.step = 'any';
             input.required = form === defaults;
             label.append(text, input);
-            form.insertBefore(label, form.querySelector('.actions'));
+            form.insertBefore(label, form.querySelector('.toolbar'));
         }
     }
 
@@ -194,9 +171,8 @@
                 rows.set(name, tr);
                 tr.dataset.id = name;
                 tr.insertCell().textContent = name;
-                tr.insertCell();
-                tr.insertCell();
-                tr.insertCell();
+                const headers = tr.closest('table').tHead.rows[0].cells;
+                for (let i = 1; i < headers.length - 1; i++) tr.insertCell().dataset.label = headers[i].textContent;
                 const button = document.createElement('button');
                 button.textContent = 'Configure';
                 button.onclick = () => {
@@ -207,9 +183,15 @@
             }
             tr.cells[1].textContent = modes.get(state.mode);
             tr.cells[2].textContent = state.onvif_error || state.onvif_state;
+            tr.cells[2].classList.toggle('error', !!state.onvif_error);
+            tr.cells[2].dataset.state = state.onvif_state;
+            const badge = document.createElement('span');
+            badge.className = 'record-state';
+            badge.dataset.state = state.error ? 'error' : state.state;
+            badge.textContent = state.error || state.state;
             const detail = document.createElement('small');
             detail.textContent = [state.file, state.last_motion && 'Last motion ' + new Date(state.last_motion).toLocaleString()].filter(Boolean).join('\n');
-            tr.cells[3].replaceChildren(state.error || state.state, detail);
+            tr.cells[3].replaceChildren(badge, detail);
         }
         for (const [name, tr] of rows) {
             if (!Object.hasOwn(data, name)) {
