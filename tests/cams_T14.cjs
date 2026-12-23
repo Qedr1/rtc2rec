@@ -40,9 +40,9 @@ for (const width of [320, 375, 520, 640, 641, 1280]) test('@visual camera list a
             assert.equal(await icon.getAttribute('title'),action);
             const svg = await icon.locator('svg').boundingBox();
             const hit = await icon.boundingBox();
-            assert.ok(Math.abs(svg.width - 36) < 0.01 && Math.abs(svg.height - 36) < 0.01);
+            assert.ok(Math.abs(svg.width - 24) < 0.01 && Math.abs(svg.height - 24) < 0.01);
             assert.ok(svg.y >= label.y + label.height);
-            assert.ok(hit.width >= 47.99 && hit.height >= 47.99);
+            assert.ok(Math.abs(hit.width - 36) < 0.01 && Math.abs(hit.height - 36) < 0.01);
             if (last) {
                 assert.equal(hit.y,last.y);
                 assert.ok(hit.x >= last.x + last.width + (action === 'delete' ? 6 : 0));
