@@ -6,7 +6,8 @@ import {VideoRTC} from './video-rtc.js';
  */
 class VideoStream extends VideoRTC {
     set divMode(value) {
-        this.video.classList.toggle('mse', value === 'MSE');
+        this.protocol = value;
+        this.video.classList.toggle('mse', value === 'MSE' && !this.timeline);
         this.querySelector('.mode').innerText = value;
         this.querySelector('.status').innerText = '';
     }
@@ -56,6 +57,107 @@ class VideoStream extends VideoRTC {
         this.insertBefore(this.video, info);
     }
 
+    // Attach only to the archive dialog, never to the live grid or preview probes.
+    enableTimeline(label, slider) {
+        const video = this.video;
+        const clock = seconds => {
+            const two = n => String(Math.floor(n)).padStart(2, '0');
+            return two(seconds / 60) + ':' + two(seconds % 60);
+        };
+        let duration = 0, position = 0, id = 0, dragging = false;
+        const rtc = () => this.pcState === WebSocket.OPEN;
+        // Some native HLS players treat an EVENT playlist as a finite snapshot.
+        let growing = false, reload = null, refreshed = 0;
+        const staleHLS = () => this.protocol === 'HLS' && Number.isFinite(video.duration) &&
+            duration > video.duration + (growing ? 1 : 0.05);
+        const refreshHLS = (time, play) => {
+            refreshed = duration;
+            reload = {time, play};
+            video.load();
+        };
+        video.addEventListener('loadedmetadata', () => {
+            if (!reload) return;
+            const {time, play} = reload;
+            reload = null;
+            video.currentTime = Math.min(time, video.duration);
+            if (play) this.play();
+        });
+
+        const followHLS = () => {
+            if (video.ended && duration > refreshed && staleHLS()) refreshHLS(video.currentTime, true);
+        };
+        video.addEventListener('ended', followHLS);
+        const render = () => {
+            if (!duration) return;
+            const current = Math.min(duration, rtc() ? position : video.currentTime);
+            label.hidden = false;
+            label.textContent = clock(dragging ? slider.valueAsNumber : current) + ' / ' + clock(duration);
+            // MediaStream and unbounded HLS have no native file timeline.
+            slider.hidden = !rtc() && !(this.protocol === 'HLS' && (growing || !Number.isFinite(video.duration) || staleHLS()));
+            if (!dragging) slider.value = current;
+        };
+        const seek = time => {
+            if (!duration || this.wsState !== WebSocket.OPEN) return;
+            const mode = rtc() ? 'rtc' : 'mse';
+            this.querySelector('.status').textContent = '';
+            this.send({type:'seek', value:{mode, id:++id, time:Math.min(time, duration), paused:video.paused}});
+        };
+        slider.oninput = () => {
+            dragging = true;
+            render();
+        };
+        slider.onchange = () => {
+            dragging = false;
+            if (rtc()) {
+                position = slider.valueAsNumber;
+                seek(position);
+            } else if (reload) {
+                // load() temporarily pauses the element. Keep the pending play state.
+                reload.time = slider.valueAsNumber;
+            } else if (staleHLS() && slider.valueAsNumber >= video.duration) {
+                refreshHLS(slider.valueAsNumber, !video.paused || video.ended);
+            } else {
+                const resume = growing && video.ended;
+                video.currentTime = slider.valueAsNumber;
+                if (resume) this.play();
+            }
+        };
+        video.addEventListener('timeupdate', render);
+        video.addEventListener('durationchange', render);
+        video.addEventListener('seeking', () => {
+            if (rtc() || this.protocol !== 'MSE') return;
+            const ranges = video.buffered;
+            // A disjoint range can run out before the current server cursor.
+            if (ranges.length !== 1 || video.currentTime < ranges.start(0) || video.currentTime >= ranges.end(0)) {
+                seek(video.currentTime);
+            }
+        });
+        for (const event of ['pause', 'play']) video.addEventListener(event, () => {
+            if (rtc() && (event === 'pause' || id)) seek(position);
+        });
+        this.timeline = msg => {
+            if (!msg) {
+                duration = position = id = refreshed = 0;
+                dragging = growing = false;
+                reload = null;
+                label.hidden = slider.hidden = true;
+            } else if (msg.type === 'timeline') {
+                duration = msg.value.duration;
+                growing = msg.value.growing;
+                slider.max = duration;
+                followHLS();
+            } else if (msg.type === 'error' && /^(timeline|seek):/.test(msg.value)) {
+                this.querySelector('.status').textContent = msg.value;
+                return;
+            } else if (msg.type === 'position' && msg.value.id === id) {
+                position = msg.value.time;
+            } else if (msg.type === 'ended' && msg.value === 'rtc' && rtc()) {
+                position = duration;
+            } else return;
+            render();
+        };
+    }
+
     onconnect() {
         console.debug('stream.onconnect');
         const result = super.onconnect();
@@ -66,6 +168,7 @@ class VideoStream extends VideoRTC {
     ondisconnect() {
         console.debug('stream.ondisconnect');
         super.ondisconnect();
+        if (this.timeline) this.timeline();
     }
 
     onopen() {
@@ -73,6 +176,10 @@ class VideoStream extends VideoRTC {
         const result = super.onopen();
 
         if (this.playback && result.includes('hls')) this.divMode = 'HLS';
+        if (this.timeline) {
+            this.onmessage.timeline = this.timeline;
+            this.send({type:'timeline'});
+        }
         this.onmessage['stream'] = msg => {
             console.debug('stream.onmessge', msg);
             switch (msg.type) {

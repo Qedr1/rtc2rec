@@ -465,6 +465,15 @@ export class VideoRTC extends HTMLElement {
         this.mseCodecs = '';
 
         this.onmessage['mse'] = msg => {
+            if (this.playback && msg.type === 'timeline' && active()) {
+                mse.duration = msg.value.duration;
+                mse.updateDuration();
+                return;
+            }
+            if (this.playback && msg.type === 'seek' && this.ondata === mse.appendBuffer) {
+                mse.ended = false;
+                return;
+            }
             if (this.playback && msg.type === 'ended' && msg.value === 'mse' && active()) {
                 mse.finish();
                 return;
@@ -787,6 +796,7 @@ class VideoMSE {
         // In segments mode, MSE uses timestamps from the fMP4 fragments.
         sb.mode = 'segments';
         this.sourceBuffer = sb;
+        this.updateDuration();
 
         // Safari's native controls show a live label for an unbounded stream.
         if (this.webkit && !this.playback) this.mediaSource.duration = Infinity;
@@ -805,6 +815,7 @@ class VideoMSE {
             if (!this.isActive() || !this.isOpen || sb.updating || !this.isCurrent(this.appendBuffer)) return;
 
             try {
+                this.updateDuration();
                 if (this.retry) {
                     const data = this.retry;
                     this.retry = null;
@@ -853,7 +864,9 @@ class VideoMSE {
         const sb = this.sourceBuffer;
         if (!sb) throw new Error('MSE SourceBuffer is not set');
 
-        if (!this.isActive() || !this.isOpen || !data.byteLength) return;
+        if (!this.isActive() || !data.byteLength) return;
+        // appendBuffer reopens an ended MediaSource after an archive seek.
+        if (!this.isOpen && !(this.playback && !this.ended && this.mediaSource.readyState === 'ended')) return;
 
         // SourceBuffer operations are asynchronous and cannot overlap.
         if (!sb.updating && !this.retry && !this.pending.length) {
@@ -892,6 +905,14 @@ class VideoMSE {
             sb.remove(0, cutoff);
             this.retry = data;
         }
+    }
+
+    // Setting duration during appendBuffer is invalid. Retry from updateend.
+    updateDuration() {
+        if (!this.duration || !this.isOpen || !this.sourceBuffer || this.sourceBuffer.updating) return;
+        const current = this.mediaSource.duration;
+        if (!Number.isFinite(current) || current < this.duration) this.mediaSource.duration = this.duration;
+        this.duration = 0;
     }
 
     finish() {

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -23,14 +24,20 @@ import (
 // A playback producer is private to one viewer and never registered as a camera.
 type playback struct {
 	core.Connection
-	recording *mp4.Recording
-	active    func() bool
+	recording        *mp4.Recording
+	active           func() bool
+	subscribed       atomic.Bool
+	mu               sync.Mutex
+	duration         time.Duration
+	keys             []keyframe
+	lastID           uint64
+	mseSeek, rtcSeek chan playbackSeek
 }
 
 func (p *playback) Start() error { return errors.New("playback requires a connected viewer") }
 
-func servePlayback(w http.ResponseWriter, r *http.Request, rec *mp4.Recording, active func() bool) {
-	p := &playback{recording: rec, active: active}
+func servePlayback(w http.ResponseWriter, r *http.Request, f *os.File, rec *mp4.Recording, active func() bool) {
+	p := &playback{recording: rec, active: active, mseSeek: make(chan playbackSeek, 1), rtcSeek: make(chan playbackSeek, 1)}
 	p.Medias = rec.Medias
 	tracks := make(map[uint32]*core.Receiver)
 	var codecs []*core.Codec
@@ -60,6 +67,14 @@ func servePlayback(w http.ResponseWriter, r *http.Request, rec *mp4.Recording, a
 			})
 		})
 	})
+	// Only the archive viewer subscribes. Thumbnails need just the first frame.
+	handlers["timeline"] = func(tr *ws.Transport, msg *ws.Message) error {
+		if !p.subscribed.CompareAndSwap(false, true) {
+			return errors.New("already subscribed")
+		}
+		return p.timeline(ctx, tr, f)
+	}
+	handlers["seek"] = p.seek
 	handlers["select"] = func(tr *ws.Transport, msg *ws.Message) error {
 		if msg.String() == "rtc" {
 			stopMSE()
@@ -108,44 +123,189 @@ func servePlayback(w http.ResponseWriter, r *http.Request, rec *mp4.Recording, a
 	ws.Serve(w, r, handlers)
 }
 
-// Pace by the recorded decode clock. At the end of a growing file only
-// advance the cursor once the entire moof/mdat pair can be read.
+type keyframe struct {
+	at  time.Duration
+	pos int64
+}
+
+type playbackSeek struct {
+	ID     uint64
+	Mode   string
+	Time   *float64
+	Paused bool
+	key    keyframe
+}
+
+// Read only complete new fragments. HLS and WebSocket playback share the
+// same decode clock and random access points, without loading frame payloads.
+type recordingIndex struct {
+	pos      int64
+	duration time.Duration
+	keys     []keyframe
+}
+
+func (idx *recordingIndex) scan(ctx context.Context, rec *mp4.Recording, size int64, growing bool) error {
+	if idx.pos == 0 {
+		idx.pos = int64(len(rec.Init))
+	}
+	for idx.pos < size {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		frame, err := rec.Fragment(idx.pos)
+		if err != nil || frame.Next > size {
+			if growing && (err == nil || errors.Is(err, io.EOF)) {
+				break
+			}
+			return errors.New("invalid recording")
+		}
+		if frame.Key {
+			idx.keys = append(idx.keys, keyframe{frame.Time, idx.pos})
+		}
+		idx.duration = max(idx.duration, frame.Time+frame.Duration)
+		idx.pos = frame.Next
+	}
+	return nil
+}
+
+func (p *playback) timeline(ctx context.Context, tr *ws.Transport, f *os.File) error {
+	var idx recordingIndex
+	for {
+		growing := p.active()
+		info, err := f.Stat()
+		if err != nil {
+			return errors.New("recording unavailable")
+		}
+		before := idx.duration
+		if err = idx.scan(ctx, p.recording, info.Size(), growing); err != nil {
+			return err
+		}
+		if idx.duration != before || !growing {
+			// Previously published entries never change as the file grows.
+			p.mu.Lock()
+			p.duration, p.keys = idx.duration, idx.keys
+			p.mu.Unlock()
+			tr.Write(&ws.Message{Type: "timeline", Value: map[string]any{"duration": idx.duration.Seconds(), "growing": growing}})
+		}
+		if !growing {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+func (p *playback) seek(_ *ws.Transport, msg *ws.Message) error {
+	var req playbackSeek
+	if msg.Unmarshal(&req) != nil || req.Time == nil || *req.Time < 0 || req.ID == 0 || (req.Mode != "rtc" && req.Mode != "mse") {
+		return errors.New("invalid seek")
+	}
+	ch := p.mseSeek
+	if req.Mode == "rtc" {
+		ch = p.rtcSeek
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if *req.Time > p.duration.Seconds() || len(p.keys) == 0 {
+		return errors.New("outside recording")
+	}
+	// WS handlers can run out of order. Keep only the latest drag position.
+	if req.ID <= p.lastID {
+		return nil
+	}
+	p.lastID = req.ID
+	i := sort.Search(len(p.keys), func(i int) bool { return p.keys[i].at.Seconds() > *req.Time })
+	req.key = p.keys[max(i-1, 0)]
+	select {
+	case <-ch:
+	default:
+	}
+	ch <- req
+	return nil
+}
+
+// Pace by the recorded decode clock. A seek interrupts the wait even at EOF.
 func (p *playback) play(ctx context.Context, tr *ws.Transport, mode string, send func(mp4.Fragment, []byte) error) {
+	requests := p.mseSeek
+	if mode == "rtc" {
+		requests = p.rtcSeek
+	}
 	start := time.Now()
 	pos := int64(len(p.recording.Init))
+	var target, report time.Duration
+	var seq uint64
+	var stopped bool
+	var nextRTP, baseRTP time.Duration
 	for ctx.Err() == nil {
-		frame, b, err := p.recording.ReadFragment(pos)
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				if p.active() {
-					select {
-					case <-ctx.Done():
-						return
-					case <-time.After(100 * time.Millisecond):
-						continue
+		var frame mp4.Fragment
+		var b []byte
+		var wake <-chan time.Time
+		if !stopped {
+			var err error
+			frame, b, err = p.recording.ReadFragment(pos)
+			switch {
+			case err == nil:
+				wait := frame.Time - target - time.Since(start)
+				if mode == "mse" {
+					wait -= 500 * time.Millisecond
+				}
+				wake = time.After(wait)
+			case errors.Is(err, io.EOF) && p.active():
+				wake = time.After(100 * time.Millisecond)
+			case errors.Is(err, io.EOF):
+				tr.Write(&ws.Message{Type: "ended", Value: mode})
+				stopped = true
+			default:
+				if ctx.Err() == nil {
+					tr.Write(&ws.Message{Type: "error", Value: mode + ": invalid recording"})
+				}
+				return
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case req := <-requests:
+			target = time.Duration(*req.Time * float64(time.Second))
+			seq, pos, start = req.ID, req.key.pos, time.Now()
+			stopped = mode == "rtc" && req.Paused
+			baseRTP, report = nextRTP, target
+			tr.Write(&ws.Message{Type: "seek", Value: map[string]any{"id": seq, "time": *req.Time}})
+		case <-wake:
+			if b == nil {
+				continue
+			}
+			pos = frame.Next
+			if mode == "rtc" {
+				// Preserve a forward RTP clock across jumps. Decode the preceding
+				// GOP immediately, without playing its pre-roll audio.
+				if frame.Time < target && frame.Track != 1 {
+					continue
+				}
+				at := baseRTP + frame.Time - target
+				if frame.Track == 1 {
+					at = max(at, nextRTP)
+					nextRTP = at + time.Millisecond
+					if frame.Time >= report && p.subscribed.Load() {
+						tr.Write(&ws.Message{Type: "position", Value: map[string]any{"id": seq, "time": frame.Time.Seconds()}})
+						report = frame.Time + 200*time.Millisecond
 					}
 				}
-				tr.Write(&ws.Message{Type: "ended", Value: mode})
-			} else if ctx.Err() == nil {
-				tr.Write(&ws.Message{Type: "error", Value: mode + ": invalid recording"})
+				if seq != 0 {
+					if frame.Track == 0 || frame.Track > uint32(len(p.Medias)) {
+						return
+					}
+					rate := p.Medias[frame.Track-1].Codecs[0].ClockRate
+					frame.Timestamp = uint32(at.Seconds() * float64(rate))
+				}
 			}
-			return
-		}
-		wait := frame.Time - time.Since(start)
-		if mode == "mse" {
-			wait -= 500 * time.Millisecond
-		}
-		if wait > 0 {
-			select {
-			case <-ctx.Done():
+			if send(frame, b) != nil {
 				return
-			case <-time.After(wait):
 			}
 		}
-		if send(frame, b) != nil {
-			return
-		}
-		pos = frame.Next
 	}
 }
 
@@ -155,17 +315,21 @@ func servePlaylist(w http.ResponseWriter, r *http.Request, f *os.File, rec *mp4.
 	uri := "records?" + q.Encode()
 	start := int64(len(rec.Init))
 	var body strings.Builder
-	fmt.Fprintf(&body, "#EXT-X-MAP:URI=\"%s\",BYTERANGE=\"%d@0\"\n", uri, start)
-	var begin, end time.Duration
+	fmt.Fprintf(&body, "#EXT-X-MAP:URI=\"%s&end=%d\",BYTERANGE=\"%d@0\"\n", uri, start, start)
+	var begin time.Duration
+	target := 2 * time.Second
 	segment := func(to int64, until time.Duration) {
 		duration := until - begin
 		if duration <= 0 || to <= start {
 			return
 		}
-		fmt.Fprintf(&body, "#EXTINF:%.6f,\n#EXT-X-BYTERANGE:%d@%d\n%s\n", duration.Seconds(), to-start, start, uri)
+		// Distinct immutable URLs prevent native players from reusing a
+		// cached, shorter snapshot when they seek past its original end.
+		target = max(target, duration)
+		fmt.Fprintf(&body, "#EXTINF:%.6f,\n#EXT-X-BYTERANGE:%d@%d\n%s&end=%d\n", duration.Seconds(), to-start, start, uri, to)
 		start, begin = to, until
 	}
-	pos := start
+	var idx recordingIndex
 	// EVENT segments already in a client playlist cannot change on refresh.
 	// Publish only complete intervals. Hold a new clip until its first one is ready.
 	deadline := time.Now().Add(10 * time.Second)
@@ -176,26 +340,16 @@ func servePlaylist(w http.ResponseWriter, r *http.Request, f *os.File, rec *mp4.
 			http.NotFound(w, r)
 			return
 		}
-		for pos < info.Size() {
-			if r.Context().Err() != nil {
-				return
-			}
-			frame, err := rec.Fragment(pos)
-			if err != nil || frame.Next > info.Size() {
-				if growing && (err == nil || errors.Is(err, io.EOF)) {
-					break
-				}
-				http.Error(w, "Invalid recording", 422)
-				return
-			}
-			if frame.Key || frame.Time-begin >= time.Second {
-				segment(pos, frame.Time)
-			}
-			end = max(end, frame.Time+frame.Duration)
-			pos = frame.Next
+		previous := len(idx.keys)
+		if err = idx.scan(r.Context(), rec, info.Size(), growing); err != nil {
+			http.Error(w, "Invalid recording", 422)
+			return
+		}
+		for _, k := range idx.keys[previous:] {
+			segment(k.pos, k.at)
 		}
 		if !growing {
-			segment(pos, end)
+			segment(idx.pos, idx.duration)
 			body.WriteString("#EXT-X-ENDLIST\n")
 			break
 		}
@@ -213,5 +367,5 @@ func servePlaylist(w http.ResponseWriter, r *http.Request, f *os.File, rec *mp4.
 		}
 	}
 	w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
-	fmt.Fprintf(w, "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-PLAYLIST-TYPE:EVENT\n#EXT-X-START:TIME-OFFSET=0\n#EXT-X-TARGETDURATION:2\n%s", body.String())
+	fmt.Fprintf(w, "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-PLAYLIST-TYPE:EVENT\n#EXT-X-START:TIME-OFFSET=0\n#EXT-X-TARGETDURATION:%d\n%s", (target+time.Second-1)/time.Second, body.String())
 }

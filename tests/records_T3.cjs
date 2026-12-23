@@ -109,6 +109,20 @@ test('recorded MP4 and HLS ranges refer to this clip, including while recording'
         offset+=+size;
     }
     assert.equal(offset,data.length);
+    // Each published segment URL must keep its original size even after the file grows.
+    const segments=[...playlist.matchAll(/#EXT-X-BYTERANGE:(\d+)@(\d+)\n([^\n]+)/g)];
+    assert.equal(segments.length,ranges.length-1);
+    for(const [,size,from,uri] of segments){
+        const end=Number(from)+Number(size);
+        const part=await fetch(new URL(uri,src),{headers:{Range:'bytes='+from+'-'},signal:AbortSignal.timeout(5000)});
+        assert.equal(part.status,206);
+        assert.equal(part.headers.get('content-range'),'bytes '+from+'-'+(end-1)+'/'+end);
+        assert.ok(Buffer.from(await part.arrayBuffer()).equals(data.subarray(Number(from),end)));
+    }
+    for (const suffix of ['&end=0','&end=bad','&end=-2','&end=1&end=2','&end=4&format=download']) {
+        await call('records?src=a&path='+key+suffix,undefined,400);
+    }
+    await call('records?src=a&path='+key+'&end='+(data.length+1),undefined,416);
     assert.ok(Buffer.from(await (await get()).arrayBuffer()).equals(data));
     const copies=['_100','_99','_01'].map(s=>path.basename(file,'.mp4')+s+'.mp4');
     for (const name of copies) fs.copyFileSync(file,path.join(path.dirname(file),name));
@@ -151,5 +165,46 @@ if (process.env.RECORD_RTSP) test('MSE sends only the requested tracks from an H
             }
         } finally { socket.close(); }
         assert.deepEqual(tracks,new Set(audio?[1,2]:[1]));
+    }
+});
+
+test('archive timeline tracks complete fragments and seeks to the preceding video keyframe', async t=>{
+    const {call,files,root,url}=await lab(t);
+    await call('record?src=a',{mode:'full'});
+    const file=await until(()=>files('a').find(f=>fs.statSync(f).size>50000));
+    const key=path.relative(root+'/a',file);
+    const socket=new WebSocket(url.replace('http:','ws:')+'/api/records?src=a&path='+key);
+    t.after(()=>socket.close());
+    socket.binaryType='arraybuffer';
+    const messages=[];
+    const send=(type,value)=>socket.send(JSON.stringify({type,value}));
+    socket.onmessage=({data})=>messages.push(typeof data==='string'?JSON.parse(data):Buffer.from(data));
+    await require('node:events').once(socket,'open',{signal:AbortSignal.timeout(5000)});
+    send('timeline');
+    const first=await until(()=>messages.find(m=>m.type==='timeline'&&m.value.growing),6000);
+    await until(()=>messages.some(m=>m.type==='timeline'&&m.value.duration>Math.max(5,first.value.duration+1)));
+    await call('record?src=a',{mode:'off'});
+    const last=await until(()=>messages.find(m=>m.type==='timeline'&&!m.value.growing));
+    const probe=JSON.parse(require('node:child_process').execFileSync('ffprobe',['-v','error',
+        '-select_streams','v','-show_entries','packet=pts_time,flags,pos:stream=duration','-of','json',file],
+        {timeout:10000}));
+    assert.ok(Math.abs(last.value.duration-Number(probe.streams[0].duration))<0.05);
+    send('mse','avc1.640029');
+    await until(()=>messages.some(m=>m.type==='mse'));
+    for (const time of [-1,'bad',last.value.duration+1]){
+        const count=messages.filter(m=>m.type==='error').length;
+        send('seek',{mode:'mse',id:1,time});
+        await until(()=>messages.filter(m=>m.type==='error').length>count);
+    }
+    const original=fs.readFileSync(file);
+    let id=0;
+    for (const time of [4.5,0,2.4,last.value.duration]){
+        send('seek',{mode:'mse',id:++id,time});
+        const ack=await until(()=>messages.find(m=>m.type==='seek'&&m.value.id===id));
+        const frame=await until(()=>messages.slice(messages.indexOf(ack)+1).find(Buffer.isBuffer));
+        const packet=probe.packets.findLast(p=>p.flags.includes('K')&&+p.pts_time<=time);
+        const offset=frame.indexOf('mdat')+4;
+        assert.ok(offset>4);
+        assert.ok(frame.subarray(offset).equals(original.subarray(+packet.pos,+packet.pos+frame.length-offset)));
     }
 });

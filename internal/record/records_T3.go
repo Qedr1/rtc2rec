@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -188,7 +189,7 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 	}
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	for k, v := range q {
-		if len(v) != 1 || (k != "src" && k != "path" && k != "format") {
+		if len(v) != 1 || (k != "src" && k != "path" && k != "format" && k != "end") {
 			err = fs.ErrInvalid
 		}
 	}
@@ -202,6 +203,14 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	validFormat := format == "" || file != "" && (format == "hls" || format == "download")
+	var end int64
+	if q.Has("end") {
+		n, parseErr := strconv.ParseInt(q.Get("end"), 10, 64)
+		if parseErr != nil || n <= 0 || file == "" || format != "" || r.Header.Get("Upgrade") != "" {
+			err = fs.ErrInvalid
+		}
+		end = n
+	}
 	if err != nil || validateName(name) != nil || !calendar(hour) || !validFormat {
 		http.Error(w, "invalid archive request", 400)
 		return
@@ -253,9 +262,18 @@ func (m *manager) records(w http.ResponseWriter, r *http.Request) {
 	} else if format == "download" {
 		serveDownload(w, r, file, f, rec, active())
 	} else if r.Header.Get("Upgrade") != "" {
-		servePlayback(w, r, rec, active)
+		servePlayback(w, r, f, rec, active)
 	} else {
 		w.Header().Set("Content-Type", "video/mp4")
+		if end > 0 {
+			st, err := f.Stat()
+			if err != nil || end > st.Size() {
+				http.Error(w, "Invalid range", 416)
+				return
+			}
+			http.ServeContent(w, r, file, time.Time{}, io.NewSectionReader(f, 0, end))
+			return
+		}
 		http.ServeContent(w, r, file, time.Time{}, f)
 	}
 }

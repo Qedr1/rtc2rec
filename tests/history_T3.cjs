@@ -140,3 +140,109 @@ if(process.env.FIREFOX){
     if(process.env.RECORD_RTSP && process.env.RECORD_SECOND)
         for(const name of ['camera','other']) test('@visual archive live '+name,t=>history(t,name));
 }
+
+const playbackModes=process.env.FIREFOX ? ['mse'] : ['mse','webrtc','hls'];
+if(process.env.FIREFOX && process.env.RECORD_RTSP) playbackModes.push('auto');
+for(const mode of playbackModes) {
+    test('@visual archive timeline and repeated seeks '+mode,async t=>{
+        const live=mode==='auto';
+        const name=live?'camera':'a';
+        const {call,files,root,page}=await lab(t,live);
+        const record='record?src='+name;
+        const p=await page();
+        await call(record,{mode:'full'});
+        const file=await until(()=>files(name).find(f=>fs.statSync(f).size>50000));
+        const folder=path.dirname(path.relative(path.join(root,name),file));
+        await p.goto('/records_T3.html?src='+name+'&path='+folder);
+        if(!live) await p.evaluate(m=>document.querySelector('dialog video-stream').mode=m,mode);
+        const tile=p.locator('#entries button').first();
+        const video=p.locator('dialog video');
+        const time=p.locator('dialog #time');
+        const slider=p.locator('dialog input[type=range]');
+        const open=async()=>{
+            await tile.click();
+            await p.waitForFunction(()=>document.querySelector('dialog video')?.currentTime>0.2,null,{timeout:15000});
+            assert.equal(await p.locator('dialog .mode').innerText(),live?'MSE':mode==='webrtc'?'RTC':mode.toUpperCase());
+            await time.waitFor({timeout:4000});
+            assert.match(await time.innerText(),/^\d\d:\d\d \/ \d\d:\d\d$/);
+        };
+        const position=()=>mode==='webrtc'?slider.evaluate(el=>el.valueAsNumber):video.evaluate(v=>v.currentTime);
+        const seek=async seconds=>{
+            if(await slider.isVisible()){
+                await slider.evaluate((s,t)=>{
+                    s.value=t;
+                    s.dispatchEvent(new Event('input'));
+                    s.dispatchEvent(new Event('change'));
+                },seconds);
+            } else await video.evaluate((v,t)=>v.currentTime=t,seconds);
+            await until(async()=>Math.abs(await position()-seconds)<0.6 &&
+                await video.evaluate(v=>!v.seeking&&v.readyState>=2),8000);
+        };
+        await open();
+        const duration=async()=>Number((await time.innerText()).split(':').at(-1));
+        const first=await duration();
+        if(mode==='hls'){
+            // Seek while a growing playlist is replacing the previous snapshot.
+            await video.evaluate(v=>v.addEventListener('emptied',()=>{
+                const slider=document.querySelector('dialog input[type=range]');
+                slider.value=1;
+                slider.dispatchEvent(new Event('change'));
+                v.addEventListener('playing',()=>v.dataset.resumed='yes',{once:true});
+            },{once:true}));
+            await until(()=>video.evaluate(v=>v.dataset.resumed==='yes'),8000);
+        }
+        await until(async()=>await duration()>=Math.max(8,first+2),18000);
+        await seek(1);
+        await until(async()=>await position()>1.6);
+        await call(record,{mode:'off'});
+        await p.locator('.badge').waitFor({state:'hidden',timeout:6000});
+        await p.keyboard.press('Escape');
+        await p.locator('dialog').waitFor({state:'hidden'});
+        await p.setViewportSize({width:375,height:812});
+        await open();
+        const total=Number(require('node:child_process').execFileSync('ffprobe',['-v','error',
+            '-show_entries','format=duration','-of','csv=p=0',file],{timeout:10000}));
+        await until(async()=>Math.abs(await duration()-total)<1);
+        if(mode==='mse'||live) assert.ok(await video.evaluate(v=>v.buffered.end(0)<v.duration-2));
+        await video.evaluate(v=>v.pause());
+        await seek(total-1.6);
+        assert.ok(await video.evaluate(v=>v.paused));
+        await video.evaluate(v=>{v.play()});
+        await until(()=>video.evaluate(v=>!v.paused&&v.readyState>=2),5000);
+        await until(async()=>await position()>total-1.1);
+        await seek(0);
+        await until(async()=>await position()>0.6&&await position()<2);
+        await seek(total/2);
+        await until(async()=>await position()>total/2+0.5);
+        assert.ok(await video.evaluate(v=>v.controls&&!v.error&&v.videoWidth>0));
+        // Verify a decoded frame after the seek, independently of the timeline label.
+        const frame=await video.evaluate(v=>new Promise((resolve,reject)=>{
+            const timeout=setTimeout(()=>reject(Error('No frame after seek')),5000);
+            v.requestVideoFrameCallback((_,info)=>{
+                clearTimeout(timeout);
+                resolve({media:info.mediaTime,current:v.currentTime,audio:v.mozHasAudio});
+            });
+        }));
+        if(mode!=='webrtc'){
+            assert.ok(Math.abs(frame.media-frame.current)<0.35,JSON.stringify(frame));
+            assert.ok(frame.media>=total/2-0.1&&frame.media<total/2+2,JSON.stringify(frame));
+        }
+        if(live) {
+            assert.equal(frame.audio,true);
+            console.log('HEVC with audio after seek',frame);
+        }
+        if(await p.evaluate(()=>document.fullscreenEnabled)){
+            await video.evaluate(v=>v.requestFullscreen());
+            assert.ok(await video.evaluate(v=>document.fullscreenElement===v));
+            await p.evaluate(()=>document.exitFullscreen());
+        }
+        await seek(total-0.5);
+        await until(async()=>mode==='webrtc'?await p.locator('dialog .status').innerText()==='Ended':
+            await video.evaluate(v=>v.ended),8000);
+        await seek(0);
+        await video.evaluate(v=>{v.play()});
+        await until(()=>video.evaluate(v=>!v.paused&&v.readyState>=2),5000);
+        await until(async()=>await position()>0.5&&await position()<2);
+        await p.keyboard.press('Escape');
+    });
+}
