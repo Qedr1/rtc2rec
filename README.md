@@ -1,6 +1,6 @@
 # rtc2rec
 
-rtc2rec records camera streams to local MP4 files and plays them back in your browser. Record one camera around the clock and another only when it detects motion.
+rtc2rec is a self-hosted camera streaming and recording system. It brings supported camera streams to any device with a compatible browser, including iPhone, iPad and desktop browsers. It can detect motion through a camera's ONVIF events, record continuously or only around motion, and browse and play the video archive in a convenient web interface.
 
 rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the original project for [supported cameras and input protocols](https://github.com/AlexxIT/go2rtc#streaming-input), [restreaming options](https://github.com/AlexxIT/go2rtc#streaming-output), <a name="codecs-filters"></a>[codec filters](https://github.com/AlexxIT/go2rtc#codecs-filters), and <a name="two-way-audio"></a>[two-way audio](https://github.com/AlexxIT/go2rtc#two-way-audio).
 
@@ -9,6 +9,7 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 - [Home page](#home-page)
   - [Live video and camera status](#live-video-and-camera-status)
   - [Camera actions](#camera-actions)
+  - [Camera network map](#camera-network-map)
 - [Video recording and playback](#video-recording-and-playback)
   - [Recording settings](#recording-settings)
   - [Recording modes and status](#recording-modes-and-status)
@@ -24,7 +25,7 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 
 ## Home page
 
-[![Desktop and mobile camera cards with Map and Stream next to Cameras. Camera 01 is waiting for motion and Camera 02 is recording continuously.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
+[![Annotated desktop and mobile home pages with every unique interactive control labeled. Map and Stream sit next to Cameras. Camera 01 is waiting for motion and Camera 02 is recording continuously.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
 
 Camera cards sit side by side on wide screens and stack on phones. The badge after each camera name shows its [recording status](#recording-modes-and-status). Select any screenshot to enlarge it.
 
@@ -56,6 +57,12 @@ The icons below each camera name appear in this order.
 | **info** | Inspect the stream’s current sources and connections. |
 | **probe** | Check available media tracks and ONVIF support. |
 | **delete** | Remove the stream from the configuration. Type its name to confirm. |
+
+### Camera network map
+
+Select **Map** next to **Cameras** to open the active stream topology in a modal. The graph shows active sources, processing nodes and browser viewers. It updates while the dialog is open, and you can pan or zoom to inspect connections. The map is informational and does not change stream or recording settings.
+
+[![Dark camera network map showing camera sources, codec and transport nodes, and iPhone and desktop viewers](website/public/images/rtc2rec-map.png)](website/public/images/rtc2rec-map.png)
 
 ## Video recording and playback
 
