@@ -8,7 +8,6 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 
 - [Home page](#home-page)
   - [Live video and camera status](#live-video-and-camera-status)
-  - [Camera actions](#camera-actions)
   - [Camera network map](#camera-network-map)
 - [Video recording and playback](#video-recording-and-playback)
   - [Recording settings](#recording-settings)
@@ -41,24 +40,7 @@ The dot before each camera name shows **camera status**. While the page is open,
 - **Red · Offline** means the server could not receive video.
 - **Gray · Checking** means the result is pending.
 
-### Camera actions
-
-Hover over a card or move keyboard focus to one of its controls to highlight its border. In this example, **Garage** is highlighted.
-
-[![A turquoise border highlights Garage between Front door and Garden.](website/public/images/rtc2rec-hover.png)](website/public/images/rtc2rec-hover.png)
-
-The icons below each camera name appear in this order.
-
-| Icon | Action |
-| --- | --- |
-| **stream** | Watch live video, just like selecting the camera name. |
-| **records** | Open this camera’s [archive](#archive-browser) in a new tab. |
-| **links** | Get links to the stream. |
-| **info** | Inspect the stream’s current sources and connections. |
-| **probe** | Check available media tracks and ONVIF support. |
-| **delete** | Remove the stream from the configuration. Type its name to confirm. |
-
-### Camera network map
+### Cameras network map
 
 Select **Map** next to **Cameras** to open the active stream topology in a modal. The graph shows active sources, processing nodes and browser viewers. It updates while the dialog is open, and you can pan or zoom to inspect connections. The map is informational and does not change stream or recording settings.
 
