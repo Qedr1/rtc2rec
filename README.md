@@ -32,7 +32,7 @@ The screenshots use sample camera names. Private settings are hidden and video i
 
 ### Live video and camera status
 
-Select a camera name to watch it live. To watch several cameras together, check their boxes or use the checkbox next to **Cameras** to select all. Choose which playback modes to allow (WebRTC, MSE, HLS or MJPEG), then select **Stream** above the cards. Selecting cameras for viewing leaves recording unchanged.
+Select a camera name to watch it live. To watch several cameras together, check their boxes or use the checkbox next to **Cameras** to select all. Choose which playback modes to allow (WebRTC, MSE, HLS or MJPEG), then select **Stream** above the cards. Select **Map** next to **Cameras** to open the active stream topology in a dialog. Selecting cameras for viewing leaves recording unchanged.
 
 The dot before each camera name shows **camera status**. While the page is open, the server checks for video about every 30 seconds, even when nobody is watching or recording.
 
@@ -103,7 +103,7 @@ Enter a number or an expression such as **24\*30**. The field accepts parenthese
 
 Select **records**, the second icon on a camera card. The archive opens in a new tab at the latest hour with recordings. Times use the server’s local time.
 
-Choose a **Year**, **Month**, **Day** or **Hour**. Each row shows only periods with recordings. Selecting a period opens its latest available hour and updates the previews without reloading the page. Copy the page address to reopen that hour, or use your browser’s Back and Forward buttons to revisit earlier selections.
+Choose a **Year**, **Month**, **Day** or **Hour** in the horizontal navigation rows. Each row shows only periods with recordings. Selecting a period opens its latest available hour and updates the previews without reloading the page. Copy the page address to reopen that hour, or use your browser’s Back and Forward buttons to revisit earlier selections.
 
 Previews show the clip start time for continuous recordings and the trigger time for motion recordings. A **Recording** badge marks a clip still being written.
 
