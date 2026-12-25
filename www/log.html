@@ -63,10 +63,11 @@
     const reverseBtn = document.getElementById('reverse');
     const update = document.getElementById('update');
 
-    let reverseOrder = false;
+    let reverseOrder = true;
     let autoUpdateEnabled = true;
 
     reverseBtn.textContent = `Reverse Log Order: ${reverseOrder ? 'ON' : 'OFF'}`;
+reverseBtn.setAttribute('aria-pressed', reverseOrder);
     update.textContent = `Auto Update: ${autoUpdateEnabled ? 'ON' : 'OFF'}`;
 
     let lines = [];

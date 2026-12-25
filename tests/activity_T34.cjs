@@ -46,4 +46,5 @@ test('Log Level column fits full level names', async t => {
     assert.ok(style.width >= 88);
     assert.equal(style.minWidth, '88px');
     assert.equal(style.whiteSpace, 'nowrap');
+    assert.equal(await p.locator('#reverse').getAttribute('aria-pressed'), 'true');
 });
