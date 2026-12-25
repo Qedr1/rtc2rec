@@ -29,8 +29,12 @@ test('admin log page records camera debug and web client IP', async t => {
 
 test('non-admin and unauthenticated users cannot access logs', async t => {
     for (const username of ['operator', '']) {
-        const {page} = await lab(t, false, false, {username: username || 'admin'});
-        const p = await page(username !== '' || false);
+        const {page, url} = await lab(t, false, false, {username: username || 'admin'});
+        if (username === '') {
+            assert.equal(await fetch(url + '/api/log', {method:'HEAD'}).then(r => r.status), 401);
+            continue;
+        }
+        const p = await page();
         await p.goto('/');
         assert.ok(await p.locator('#log-nav').isHidden());
         assert.equal(await p.evaluate(() => fetch('api/log', {method:'HEAD'}).then(r => r.status)), 403);

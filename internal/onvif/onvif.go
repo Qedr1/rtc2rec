@@ -43,7 +43,7 @@ func Init() {
 	streams.HandleFunc("onvif", streamOnvif)
 
 	// ONVIF server on all suburls
-	api.HandleFuncNoAuth("/onvif/", onvifDeviceService)
+	api.HandleFunc("/onvif/", onvifDeviceService)
 
 	// ONVIF client autodiscovery
 	api.HandleFunc("api/onvif", apiOnvif)

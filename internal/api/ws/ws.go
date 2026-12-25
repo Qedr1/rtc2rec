@@ -98,7 +98,19 @@ func initWS(origin string) {
 }
 
 func apiWS(w http.ResponseWriter, r *http.Request) {
+	log.Info().
+		Str("client_ip", api.ClientIP(r)).
+		Str("user", api.RequestUser(r)).
+		Str("action", "connect").
+		Str("path", api.SafeRequestURI(r)).
+		Msg("web action")
 	Serve(w, r, wsHandlers)
+	log.Info().
+		Str("client_ip", api.ClientIP(r)).
+		Str("user", api.RequestUser(r)).
+		Str("action", "disconnect").
+		Str("path", api.SafeRequestURI(r)).
+		Msg("web action")
 }
 
 // Serve restricts a dedicated endpoint to the supplied message handlers.
@@ -134,7 +146,12 @@ func Serve(w http.ResponseWriter, r *http.Request, handlers map[string]WSHandler
 			break
 		}
 
-		log.Debug().Str("type", msg.Type).Msg("[api] ws msg")
+		log.Info().
+			Str("client_ip", api.ClientIP(tr.Request)).
+			Str("user", api.RequestUser(tr.Request)).
+			Str("action", msg.Type).
+			Str("path", api.SafeRequestURI(tr.Request)).
+			Msg("web action")
 
 		if handler := handlers[msg.Type]; handler != nil {
 			go func() {

@@ -15,23 +15,20 @@ func TestMiddlewareAuth(t *testing.T) {
 	tests := []struct {
 		name       string
 		remoteAddr string
-		localAuth  bool
 		user, pass string
 		setAuth    bool
 		status     int
 	}{
-		{"lan without auth", "192.168.1.10:5000", false, "", "", false, http.StatusUnauthorized},
-		{"lan wrong password", "192.168.1.10:5000", false, "admin", "wrong", true, http.StatusUnauthorized},
-		{"lan password prefix", "192.168.1.10:5000", false, "admin", "secre", true, http.StatusUnauthorized},
-		{"lan wrong user", "192.168.1.10:5000", false, "root", "secret", true, http.StatusUnauthorized},
-		{"lan valid", "192.168.1.10:5000", false, "admin", "secret", true, http.StatusOK},
-		{"loopback skips auth", "127.0.0.1:5000", false, "", "", false, http.StatusOK},
-		{"loopback with local_auth", "127.0.0.1:5000", true, "", "", false, http.StatusUnauthorized},
-		{"loopback with local_auth valid", "127.0.0.1:5000", true, "admin", "secret", true, http.StatusOK},
+		{"lan without auth", "192.168.1.10:5000", "", "", false, http.StatusUnauthorized},
+		{"lan wrong password", "192.168.1.10:5000", "admin", "wrong", true, http.StatusUnauthorized},
+		{"lan password prefix", "192.168.1.10:5000", "admin", "secre", true, http.StatusUnauthorized},
+		{"lan wrong user", "192.168.1.10:5000", "root", "secret", true, http.StatusUnauthorized},
+		{"lan valid", "192.168.1.10:5000", "admin", "secret", true, http.StatusOK},
+		{"loopback without auth", "127.0.0.1:5000", "", "", false, http.StatusUnauthorized},
+		{"loopback valid", "127.0.0.1:5000", "admin", "secret", true, http.StatusOK},
 	}
 
-	handler := middlewareAuth("admin", "secret", false, ok)
-	handlerLocal := middlewareAuth("admin", "secret", true, ok)
+	handler := middlewareAuth("admin", "secret", ok)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -41,11 +38,7 @@ func TestMiddlewareAuth(t *testing.T) {
 				r.SetBasicAuth(tt.user, tt.pass)
 			}
 			w := httptest.NewRecorder()
-			if tt.localAuth {
-				handlerLocal.ServeHTTP(w, r)
-			} else {
-				handler.ServeHTTP(w, r)
-			}
+			handler.ServeHTTP(w, r)
 			if w.Code != tt.status {
 				t.Fatalf("status = %d, want %d", w.Code, tt.status)
 			}
@@ -108,7 +101,7 @@ func TestClientIP(t *testing.T) {
 
 func TestSafeRequestURI(t *testing.T) {
 	r := httptest.NewRequest(http.MethodGet, "/api/stream?src=rtsp%3A%2F%2Fuser%3Asecret%40127.0.0.1&token=secret&name=camera", nil)
-	if got := safeRequestURI(r); got != "/api/stream?name=camera&src=%5Bredacted%5D&token=%5Bredacted%5D" {
-		t.Fatalf("safeRequestURI() = %q", got)
+	if got := SafeRequestURI(r); got != "/api/stream?name=camera&src=%5Bredacted%5D&token=%5Bredacted%5D" {
+		t.Fatalf("SafeRequestURI() = %q", got)
 	}
 }

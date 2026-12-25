@@ -67,8 +67,12 @@ for (const [domain, pages] of Object.entries(routes)) {
 }
 
 for (const username of ['admin','operator','']) test('@visual Config sections for '+(username || 'disabled auth'),async t=>{
-    const {page} = await lab(t,false,false,{username,basePath:'/cams'});
+    const {page,url} = await lab(t,false,false,{username,basePath:'/cams'});
     for (const login of username==='admin' ? [false,true] : [true]) {
+        if (username === 'admin' && !login) {
+            assert.equal(await fetch(url+'/cams/config.html').then(r=>r.status),401);
+            continue;
+        }
         const p = await page(login);
         p.setDefaultTimeout(7500);
         const admin = username==='admin' && login;

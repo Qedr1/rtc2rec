@@ -32,7 +32,7 @@ for (const [username,localAuth] of [['admin',false],['admin',true],['operator',f
                 const authenticated = credentials===headers && !!username;
                 const admin = authenticated && username==='admin';
                 const before = read();
-                const denied = localAuth && !authenticated ? 401 : 403;
+                const denied = !authenticated && username ? 401 : 403;
                 const head = await request(endpoint,socketPath,credentials,'HEAD');
                 assert.equal(head.status,admin ? 204 : denied);
                 assert.equal(head.text,'');

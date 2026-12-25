@@ -144,6 +144,11 @@ main .error { color: var(--error) }
 #log { font: 13px/1.5 monospace }
 #log td { vertical-align: top; white-space: pre-wrap }
 #log td:first-child { color: var(--muted); white-space: nowrap }
+table.panel th:nth-child(2), #log td:nth-child(2) {
+    width: 5.5rem;
+    min-width: 5.5rem;
+    white-space: nowrap;
+}
 #log td:nth-child(2) { font-weight: 600; text-transform: uppercase }
 #log .debug { color: var(--muted) }
 #log .info td:nth-child(2) { color: var(--accent) }

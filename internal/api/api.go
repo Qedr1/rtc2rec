@@ -28,7 +28,6 @@ func Init() {
 			Listen     string `yaml:"listen"`
 			Username   string `yaml:"username"`
 			Password   string `yaml:"password"`
-			LocalAuth  bool   `yaml:"local_auth"`
 			BasePath   string `yaml:"base_path"`
 			StaticDir  string `yaml:"static_dir"`
 			Origin     string `yaml:"origin"`
@@ -63,17 +62,15 @@ func Init() {
 	HandleFunc("api/restart", restartHandler)
 	HandleFunc("api/log", logHandler)
 
-	Handler = http.DefaultServeMux // 4th
-
-	if cfg.Mod.Origin == "*" {
-		Handler = middlewareCORS(Handler) // 3rd
-	}
+	Handler = middlewareLog(http.DefaultServeMux)
 
 	if cfg.Mod.Username != "" {
-		Handler = middlewareAuth(cfg.Mod.Username, cfg.Mod.Password, cfg.Mod.LocalAuth, Handler) // 2nd
+		Handler = middlewareAuth(cfg.Mod.Username, cfg.Mod.Password, Handler)
 	}
 
-	Handler = middlewareLog(Handler) // 1st
+	if cfg.Mod.Origin == "*" {
+		Handler = middlewareCORS(Handler)
+	}
 
 	if cfg.Mod.Listen != "" {
 		_, port, _ := net.SplitHostPort(cfg.Mod.Listen)
@@ -215,14 +212,15 @@ func middlewareLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		log.Info().
 			Str("client_ip", clientIP(r)).
+			Str("user", RequestUser(r)).
 			Str("method", r.Method).
-			Str("path", safeRequestURI(r)).
+			Str("path", SafeRequestURI(r)).
 			Msg("web request")
 		next.ServeHTTP(w, r)
 	})
 }
 
-func safeRequestURI(r *http.Request) string {
+func SafeRequestURI(r *http.Request) string {
 	u := *r.URL
 	query := u.Query()
 	for key, values := range query {
@@ -237,6 +235,17 @@ func safeRequestURI(r *http.Request) string {
 	return u.RequestURI()
 }
 
+func ClientIP(r *http.Request) string { return clientIP(r) }
+
+type userContextKey struct{}
+
+func RequestUser(r *http.Request) string {
+	if user, ok := r.Context().Value(userContextKey{}).(string); ok && user != "" {
+		return user
+	}
+	return ""
+}
+
 func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err == nil {
@@ -245,15 +254,11 @@ func clientIP(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-func isLoopback(remoteAddr string) bool {
-	return strings.HasPrefix(remoteAddr, "127.") || strings.HasPrefix(remoteAddr, "[::1]") || remoteAddr == "@"
-}
-
 var noauthPrefixes []string
 
 type adminKey struct{}
 
-func middlewareAuth(username, password string, localAuth bool, next http.Handler) http.Handler {
+func middlewareAuth(username, password string, next http.Handler) http.Handler {
 	// We use ConstantTimeCompare and Sum256 to prevent an attacker from guessing the password length.
 	// https://github.com/AlexxIT/go2rtc/pull/2693
 	credentials := base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
@@ -275,14 +280,12 @@ func middlewareAuth(username, password string, localAuth bool, next http.Handler
 			if username == "admin" {
 				r = r.WithContext(context.WithValue(r.Context(), adminKey{}, true))
 			}
-		} else if localAuth || !isLoopback(r.RemoteAddr) {
+			r = r.WithContext(context.WithValue(r.Context(), userContextKey{}, username))
+		} else {
 			log.Info().Str("client_ip", clientIP(r)).Str("user", providedUser).Bool("authenticated", false).Msg("web authentication")
-			w.Header().Set("Www-Authenticate", `Basic realm="go2rtc"`)
+			w.Header().Set("Www-Authenticate", `Basic realm="rtc2rec"`)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
-		}
-		if subtle.ConstantTimeCompare(gotAuthHash[:], wantAuthHash[:]) != 1 {
-			log.Info().Str("client_ip", clientIP(r)).Bool("authenticated", false).Msg("web authentication bypassed for loopback")
 		}
 
 		next.ServeHTTP(w, r)

@@ -84,7 +84,13 @@ async function lab(t, live = false, relay = false, options = {}) {
         const browser = process.env.FIREFOX ? await firefox.launch({executablePath:process.env.FIREFOX}) :
             await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',args:['--no-sandbox']});
         t.after(()=>browser.close());
-        return browser.newPage({baseURL:url,proxy:options.proxy,extraHTTPHeaders:authorized ? headers : {}});
+        const context = await browser.newContext({
+            baseURL:url,
+            proxy:options.proxy,
+            extraHTTPHeaders:authorized && !options.username ? headers : {},
+            httpCredentials:authorized && options.username ? {username:options.username, password} : undefined,
+        });
+        return context.newPage();
     };
     const files = (name,dir=root) => fs.existsSync(path.join(dir,name)) ?
         fs.readdirSync(path.join(dir,name),{recursive:true}).filter(n=>n.endsWith('.mp4')).sort().map(n=>path.join(dir,name,n)) : [];
