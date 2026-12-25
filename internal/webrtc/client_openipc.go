@@ -79,7 +79,7 @@ func openIPCClient(rawURL string, query url.Values) (core.Producer, error) {
 				return
 			}
 
-			log.Trace().Msgf("[webrtc] openipc send: %s", req)
+			log.Debug().Msgf("[webrtc] openipc send: %s", req)
 
 		case pion.PeerConnectionState:
 			switch msg {
@@ -106,7 +106,7 @@ func openIPCClient(rawURL string, query url.Values) (core.Producer, error) {
 				break
 			}
 
-			log.Trace().Msgf("[webrtc] openipc recv: %s", rep)
+			log.Debug().Msgf("[webrtc] openipc recv: %s", rep)
 
 			switch rep.Reply {
 			case "webrtc_answer":
@@ -130,7 +130,7 @@ func openIPCClient(rawURL string, query url.Values) (core.Producer, error) {
 					break
 				}
 
-				log.Trace().Msgf("[webrtc] kinesis send: %s", req)
+				log.Debug().Msgf("[webrtc] kinesis send: %s", req)
 
 				sendAnswer.Done(nil)
 

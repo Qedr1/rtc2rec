@@ -18,7 +18,7 @@ func handlerWSMSE(tr *ws.Transport, msg *ws.Message) error {
 
 	var medias []*core.Media
 	if codecs := msg.String(); codecs != "" {
-		log.Trace().Str("codecs", codecs).Msgf("[mp4] new WS/MSE consumer")
+		log.Debug().Str("codecs", codecs).Msgf("[mp4] new WS/MSE consumer")
 		medias = mp4.ParseCodecs(codecs, true)
 	}
 
@@ -50,7 +50,7 @@ func handlerWSMP4(tr *ws.Transport, msg *ws.Message) error {
 
 	var medias []*core.Media
 	if codecs := msg.String(); codecs != "" {
-		log.Trace().Str("codecs", codecs).Msgf("[mp4] new WS/MP4 consumer")
+		log.Debug().Str("codecs", codecs).Msgf("[mp4] new WS/MP4 consumer")
 		medias = mp4.ParseCodecs(codecs, false)
 	}
 

@@ -222,12 +222,12 @@ func handleOffer(tr *ws.Transport, msg *ws.Message, stream *streams.Stream, mode
 			_ = sendAnswer.Wait()
 
 			s := msg.ToJSON().Candidate
-			log.Trace().Str("candidate", s).Msg("[webrtc] local ")
+			log.Debug().Str("candidate", s).Msg("[webrtc] local ")
 			tr.Write(&ws.Message{Type: "webrtc/candidate", Value: s})
 		}
 	})
 
-	log.Trace().Msgf("[webrtc] offer:\n%s", offer.SDP)
+	log.Debug().Msgf("[webrtc] offer:\n%s", offer.SDP)
 
 	if ready != nil {
 		defer func() {
@@ -256,7 +256,7 @@ func handleOffer(tr *ws.Transport, msg *ws.Message, stream *streams.Stream, mode
 
 	// 3. Exchange SDP without waiting all candidates
 	answer, err := conn.GetAnswer()
-	log.Trace().Msgf("[webrtc] answer\n%s", answer)
+	log.Debug().Msgf("[webrtc] answer\n%s", answer)
 
 	if err != nil {
 		log.Error().Err(err).Caller().Send()
@@ -291,7 +291,7 @@ func getConn(tr *ws.Transport) (conn *webrtc.Conn) {
 // renegotiate - process new offer for existing PeerConnection.
 // For example, browser changes audio direction from recvonly to sendrecv for two-way audio.
 func renegotiate(tr *ws.Transport, stream *streams.Stream, conn *webrtc.Conn, offer string, apiV2 bool) error {
-	log.Trace().Msgf("[webrtc] renegotiation offer:\n%s", offer)
+	log.Debug().Msgf("[webrtc] renegotiation offer:\n%s", offer)
 
 	medias, err := conn.SetReOffer(offer)
 	if err != nil {
@@ -308,7 +308,7 @@ func renegotiate(tr *ws.Transport, stream *streams.Stream, conn *webrtc.Conn, of
 	}
 
 	answer, err := conn.GetAnswer()
-	log.Trace().Msgf("[webrtc] renegotiation answer\n%s", answer)
+	log.Debug().Msgf("[webrtc] renegotiation answer\n%s", answer)
 
 	if err != nil {
 		log.Error().Err(err).Caller().Send()
@@ -357,7 +357,7 @@ func ExchangeSDP(stream *streams.Stream, offer, desc, userAgent string) (answer 
 	})
 
 	// 1. SetOffer, so we can get remote client codecs
-	log.Trace().Msgf("[webrtc] offer:\n%s", offer)
+	log.Debug().Msgf("[webrtc] offer:\n%s", offer)
 
 	if err = conn.SetOffer(offer); err != nil {
 		log.Warn().Err(err).Caller().Send()
@@ -380,7 +380,7 @@ func ExchangeSDP(stream *streams.Stream, offer, desc, userAgent string) (answer 
 	}
 
 	answer, err = conn.GetCompleteAnswer(GetCandidates(), FilterCandidate)
-	log.Trace().Msgf("[webrtc] answer\n%s", answer)
+	log.Debug().Msgf("[webrtc] answer\n%s", answer)
 
 	if err != nil {
 		log.Error().Err(err).Caller().Send()

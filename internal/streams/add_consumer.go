@@ -51,25 +51,25 @@ func (s *Stream) addConsumer(cons core.Consumer, consMedias []*core.Media, isNew
 
 	// Step 1. Get consumer medias
 	for _, consMedia := range consMedias {
-		log.Trace().Msgf("[streams] check cons=%d media=%s", consN, consMedia)
+		log.Debug().Msgf("[streams] check cons=%d media=%s", consN, consMedia)
 
 	producers:
 		for prodN, prod := range prods {
 			// Skip failed and recursive sources.
 			if prodErrors[prodN] != nil || slices.Contains(skip, prod.source()) {
-				log.Trace().Msgf("[streams] skip cons=%d prod=%d", consN, prodN)
+				log.Debug().Msgf("[streams] skip cons=%d prod=%d", consN, prodN)
 				continue
 			}
 
 			if err = prod.Dial(); err != nil {
-				log.Trace().Err(err).Msgf("[streams] dial cons=%d prod=%d", consN, prodN)
+				log.Debug().Err(err).Msgf("[streams] dial cons=%d prod=%d", consN, prodN)
 				prodErrors[prodN] = err
 				continue
 			}
 
 			// Step 2. Get producer medias (not tracks yet)
 			for _, prodMedia := range prod.GetMedias() {
-				log.Trace().Msgf("[streams] check cons=%d prod=%d media=%s", consN, prodN, prodMedia)
+				log.Debug().Msgf("[streams] check cons=%d prod=%d media=%s", consN, prodN, prodMedia)
 				prodMedias = append(prodMedias, prodMedia)
 
 				// Step 3. Match consumer/producer codecs list
@@ -84,7 +84,7 @@ func (s *Stream) addConsumer(cons core.Consumer, consMedias []*core.Media, isNew
 
 				switch prodMedia.Direction {
 				case core.DirectionRecvonly:
-					log.Trace().Msgf("[streams] match cons=%d <= prod=%d", consN, prodN)
+					log.Debug().Msgf("[streams] match cons=%d <= prod=%d", consN, prodN)
 
 					// Step 4. Get recvonly track from producer
 					if track, err = prod.GetTrack(prodMedia, prodCodec); err != nil {
@@ -106,7 +106,7 @@ func (s *Stream) addConsumer(cons core.Consumer, consMedias []*core.Media, isNew
 					}
 
 				case core.DirectionSendonly:
-					log.Trace().Msgf("[streams] match cons=%d => prod=%d", consN, prodN)
+					log.Debug().Msgf("[streams] match cons=%d => prod=%d", consN, prodN)
 
 					// Frigate probes the microphone for metadata only. Don't open a
 					// backchannel or reconnect an already running producer.

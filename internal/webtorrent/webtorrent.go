@@ -57,7 +57,7 @@ func Init() {
 			case string, error:
 				log.Debug().Msgf("[webtorrent] %s", msg)
 			case *webtorrent.Message:
-				log.Trace().Any("msg", msg).Msgf("[webtorrent]")
+				log.Debug().Any("msg", msg).Msgf("[webtorrent]")
 			}
 		})
 	}

@@ -253,7 +253,7 @@ func apiDeviceList(w http.ResponseWriter, r *http.Request) {
 			List []*Device `json:"list"`
 		}
 
-		log.Trace().Str("user", user).Msgf("[xiaomi] devices list: %s", res)
+		log.Debug().Str("user", user).Msgf("[xiaomi] devices list: %s", res)
 
 		if err = json.Unmarshal(res, &v); err != nil {
 			return err

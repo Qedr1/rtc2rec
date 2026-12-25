@@ -32,7 +32,7 @@ func Init() {
 
 	log = app.GetLogger("ffmpeg")
 
-	// zerolog levels: trace debug         info warn    error fatal panic disabled
+	// zerolog levels:       debug         info warn    error fatal panic disabled
 	// FFmpeg  levels: trace debug verbose info warning error fatal panic quiet
 	if cfg.Log.Level == "warn" {
 		cfg.Log.Level = "warning"

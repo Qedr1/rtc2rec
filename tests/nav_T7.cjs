@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {lab} = require('./lab_T1.cjs');
 
 for (const width of [375, 1280]) test('@visual active navigation and recording status at '+width, async t => {
-    const {page} = await lab(t);
+    const {page} = await lab(t, false, false, {username:'admin'});
     const p = await page();
     p.setDefaultTimeout(5000);
     await p.setViewportSize({width,height:800});

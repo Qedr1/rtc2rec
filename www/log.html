@@ -13,6 +13,18 @@
 
 <main>
     <div class="toolbar">
+        <label>Level
+            <select id="level">
+                <option value="all">All levels</option>
+                <option value="debug">Debug</option>
+                <option value="info">Info</option>
+                <option value="warn">Warning</option>
+                <option value="error">Error</option>
+            </select>
+        </label>
+        <label>Search
+            <input id="search" type="search" placeholder="Search log content" autocomplete="off">
+        </label>
         <button id="update" aria-pressed="true">Auto Update: ON</button>
         <button id="reverse" aria-pressed="false">Reverse Log Order: OFF</button>
         <button id="clean">Clean</button>
@@ -57,13 +69,36 @@
     reverseBtn.textContent = `Reverse Log Order: ${reverseOrder ? 'ON' : 'OFF'}`;
     update.textContent = `Auto Update: ${autoUpdateEnabled ? 'ON' : 'OFF'}`;
 
-    function applyLogStyling(jsonlines) {
+    let lines = [];
+
+    function normalizeLevel(level) {
+        if (level === 'trace') return 'debug';
+        if (level === 'fatal' || level === 'panic') return 'error';
+        return level === 'warn' ? 'warn' : level;
+    }
+
+    function parseLog(jsonlines) {
+        return jsonlines.trim().split('\n').filter(Boolean).flatMap(line => {
+            try { return [JSON.parse(line)]; } catch { return []; }
+        });
+    }
+
+    function applyLogStyling() {
         const KEYS = ['time', 'level', 'message'];
-        let lines = JSON.parse('[' + jsonlines.trimEnd().replaceAll('\n', ',') + ']');
-        if (reverseOrder) {
-            lines = lines.reverse();
-        }
-        return lines.map(line => {
+        const level = document.getElementById('level').value;
+        const search = document.getElementById('search').value.trim().toLowerCase();
+        let visible = lines.filter(line => {
+            const normalized = normalizeLevel(line.level);
+            const content = Object.entries(line)
+                .filter(([key]) => key !== 'time')
+                .map(([key, value]) => `${key}=${value}`)
+                .join(' ')
+                .toLowerCase();
+            return (level === 'all' || normalized === level) && (!search || content.includes(search));
+        });
+        if (reverseOrder) visible = visible.slice().reverse();
+        return visible.map(line => {
+            const normalized = normalizeLevel(line.level);
             const ts = new Date(line['time']).toLocaleString(undefined, {
                 hour: 'numeric',
                 minute: 'numeric',
@@ -72,19 +107,20 @@
             });
             const msg = Object.keys(line).reduce((msg, key) => {
                 return KEYS.indexOf(key) < 0 ? `${msg} ${key}=${line[key]}` : msg;
-            }, line['message']);
-            return `<tr class="${line['level']}"><td>${ts}</td><td>${line['level']}</td><td>${escapeHTML(msg)}</td></tr>`;
+            }, String(line['message'] ?? ''));
+            return `<tr class="${normalized}"><td>${ts}</td><td>${normalized}</td><td>${escapeHTML(msg)}</td></tr>`;
         }).join('');
+    }
+
+    function render() {
+        document.getElementById('log').innerHTML = applyLogStyling();
     }
 
     function reload() {
         const url = new URL('api/log', location.href);
         fetch(url, {cache: 'no-cache'})
             .then(response => response.text())
-            .then(data => {
-                // Apply styling to the log data
-                document.getElementById('log').innerHTML = applyLogStyling(data);
-            })
+            .then(data => { lines = parseLog(data); render(); })
             .catch(error => {
                 console.error('An error occurred:', error);
             });
@@ -105,8 +141,11 @@
         reverseOrder = !reverseOrder;
         reverseBtn.setAttribute('aria-pressed', reverseOrder);
         reverseBtn.textContent = `Reverse Log Order: ${reverseOrder ? 'ON' : 'OFF'}`;
-        reload(); // Reload logs to apply the new order
+        render();
     });
+
+    document.getElementById('level').addEventListener('change', render);
+    document.getElementById('search').addEventListener('input', render);
 
     // Reload the logs every 5 seconds
     setInterval(() => {

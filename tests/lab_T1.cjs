@@ -47,6 +47,7 @@ async function lab(t, live = false, relay = false, options = {}) {
     fs.writeFileSync(config, [
         'api:', '  listen: '+address, '  base_path: '+JSON.stringify(basePath),
         ...(options.username ? ['  username: '+options.username, '  password: "'+password+'"', '  local_auth: '+!!options.localAuth] : []),
+        ...(options.logLevel ? ['log:', '  level: '+options.logLevel] : []),
         ...(socket ? ['  unix_listen: '+socket] : []),
         'rtsp:', '  listen: '+JSON.stringify(rtsp), 'webrtc:', '  listen: ""',
         ...(options.localTracker ? ['webtorrent:', '  trackers: ["ws://'+address+basePath+'/api/webtorrent"]'] : []),

@@ -111,7 +111,7 @@ func Init() {
 		hosts[host] = srv
 		servers[id] = srv
 
-		log.Trace().Msgf("[homekit] new server: %s", srv.mdns)
+		log.Debug().Msgf("[homekit] new server: %s", srv.mdns)
 	}
 
 	api.HandleFunc(hap.PathPairSetup, hapHandler)

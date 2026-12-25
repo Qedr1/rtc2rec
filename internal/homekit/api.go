@@ -111,7 +111,7 @@ func discovery() ([]*api.Source, error) {
 
 	// 1. Get streams from Discovery
 	err := mdns.Discovery(mdns.ServiceHAP, func(entry *mdns.ServiceEntry) bool {
-		log.Trace().Msgf("[homekit] mdns=%s", entry)
+		log.Debug().Msgf("[homekit] mdns=%s", entry)
 
 		category := entry.Info[hap.TXTCategory]
 		if entry.Complete() && (category == hap.CategoryCamera || category == hap.CategoryDoorbell) {

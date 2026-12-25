@@ -73,9 +73,7 @@ func Init() {
 		Handler = middlewareAuth(cfg.Mod.Username, cfg.Mod.Password, cfg.Mod.LocalAuth, Handler) // 2nd
 	}
 
-	if log.Trace().Enabled() {
-		Handler = middlewareLog(Handler) // 1st
-	}
+	Handler = middlewareLog(Handler) // 1st
 
 	if cfg.Mod.Listen != "" {
 		_, port, _ := net.SplitHostPort(cfg.Mod.Listen)
@@ -162,10 +160,10 @@ func HandleFunc(pattern string, handler http.HandlerFunc) {
 		pattern = basePath + "/" + pattern
 	}
 	if allowPaths != nil && !slices.Contains(allowPaths, pattern) {
-		log.Trace().Str("path", pattern).Msg("[api] ignore path not in allow_paths")
+		log.Debug().Str("path", pattern).Msg("[api] ignore path not in allow_paths")
 		return
 	}
-	log.Trace().Str("path", pattern).Msg("[api] register path")
+	log.Debug().Str("path", pattern).Msg("[api] register path")
 	http.HandleFunc(pattern, handler)
 }
 
@@ -215,9 +213,36 @@ var log zerolog.Logger
 
 func middlewareLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		log.Trace().Msgf("[api] %s %s %s", r.Method, r.URL, r.RemoteAddr)
+		log.Info().
+			Str("client_ip", clientIP(r)).
+			Str("method", r.Method).
+			Str("path", safeRequestURI(r)).
+			Msg("web request")
 		next.ServeHTTP(w, r)
 	})
+}
+
+func safeRequestURI(r *http.Request) string {
+	u := *r.URL
+	query := u.Query()
+	for key, values := range query {
+		lower := strings.ToLower(key)
+		if strings.Contains(lower, "pass") || strings.Contains(lower, "token") ||
+			strings.Contains(lower, "secret") || lower == "auth" ||
+			(key == "src" && strings.Contains(strings.Join(values, ""), "@")) {
+			query.Set(key, "[redacted]")
+		}
+	}
+	u.RawQuery = query.Encode()
+	return u.RequestURI()
+}
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil {
+		return host
+	}
+	return r.RemoteAddr
 }
 
 func isLoopback(remoteAddr string) bool {
@@ -243,15 +268,21 @@ func middlewareAuth(username, password string, localAuth bool, next http.Handler
 		}
 
 		// Local access can skip the challenge, but never proves an admin login.
+		providedUser, _, _ := r.BasicAuth()
 		gotAuthHash := sha256.Sum256([]byte(r.Header.Get("Authorization")))
 		if subtle.ConstantTimeCompare(gotAuthHash[:], wantAuthHash[:]) == 1 {
+			log.Info().Str("client_ip", clientIP(r)).Str("user", username).Bool("authenticated", true).Msg("web authentication")
 			if username == "admin" {
 				r = r.WithContext(context.WithValue(r.Context(), adminKey{}, true))
 			}
 		} else if localAuth || !isLoopback(r.RemoteAddr) {
+			log.Info().Str("client_ip", clientIP(r)).Str("user", providedUser).Bool("authenticated", false).Msg("web authentication")
 			w.Header().Set("Www-Authenticate", `Basic realm="go2rtc"`)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
+		}
+		if subtle.ConstantTimeCompare(gotAuthHash[:], wantAuthHash[:]) != 1 {
+			log.Info().Str("client_ip", clientIP(r)).Bool("authenticated", false).Msg("web authentication bypassed for loopback")
 		}
 
 		next.ServeHTTP(w, r)
@@ -319,11 +350,18 @@ func restartHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func logHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Context().Value(adminKey{}) != true {
+		http.Error(w, "Admin login required", http.StatusForbidden)
+		return
+	}
+
 	switch r.Method {
 	case "GET":
 		// Send current state of the log file immediately
 		w.Header().Set("Content-Type", "application/jsonlines")
 		_, _ = app.MemoryLog.WriteTo(w)
+	case "HEAD":
+		w.WriteHeader(http.StatusNoContent)
 	case "DELETE":
 		app.MemoryLog.Reset()
 		Response(w, "OK", "text/plain")

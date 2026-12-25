@@ -82,7 +82,7 @@ func initWS(origin string) {
 			if o.Host == r.Host {
 				return true
 			}
-			log.Trace().Msgf("[api] ws origin=%s, host=%s", o.Host, r.Host)
+			log.Debug().Msgf("[api] ws origin=%s, host=%s", o.Host, r.Host)
 			// https://github.com/AlexxIT/go2rtc/issues/118
 			if i := strings.IndexByte(o.Host, ':'); i > 0 {
 				return o.Host[:i] == r.Host
@@ -128,13 +128,13 @@ func Serve(w http.ResponseWriter, r *http.Request, handlers map[string]WSHandler
 		if err = ws.ReadJSON(msg); err != nil {
 			var closeErr *websocket.CloseError
 			if !errors.As(err, &closeErr) || closeErr.Code != websocket.CloseNoStatusReceived {
-				log.Trace().Err(err).Caller().Send()
+				log.Debug().Err(err).Caller().Send()
 			}
 			_ = ws.Close()
 			break
 		}
 
-		log.Trace().Str("type", msg.Type).Msg("[api] ws msg")
+		log.Debug().Str("type", msg.Type).Msg("[api] ws msg")
 
 		if handler := handlers[msg.Type]; handler != nil {
 			go func() {

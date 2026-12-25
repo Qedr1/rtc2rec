@@ -86,14 +86,14 @@ func goloomClient(serviceURL, serviceName, roomId, participantId, credentials st
 					if err = json.Unmarshal(v, &sdp); err != nil {
 						return
 					}
-					//log.Trace().Msgf("offer:\n%s", sdp.Sdp)
+					//log.Debug().Msgf("offer:\n%s", sdp.Sdp)
 					if err = prod.SetOffer(sdp.Sdp); err != nil {
 						return
 					}
 					if sdp.Sdp, err = prod.GetAnswer(); err != nil {
 						return
 					}
-					//log.Trace().Msgf("answer:\n%s", sdp.Sdp)
+					//log.Debug().Msgf("answer:\n%s", sdp.Sdp)
 
 					var raw []byte
 					if raw, err = json.Marshal(sdp); err != nil {
@@ -112,7 +112,7 @@ func goloomClient(serviceURL, serviceName, roomId, participantId, credentials st
 						return
 					}
 				}
-				//log.Trace().Msgf("%s : %s", k, v)
+				//log.Debug().Msgf("%s : %s", k, v)
 			}
 
 			if msg["ack"] != nil {

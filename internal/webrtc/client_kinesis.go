@@ -106,7 +106,7 @@ func kinesisClient(
 				return
 			}
 
-			log.Trace().Msgf("[webrtc] kinesis send: %s", req)
+			log.Debug().Msgf("[webrtc] kinesis send: %s", req)
 
 		case pion.PeerConnectionState:
 			switch msg {
@@ -150,7 +150,7 @@ func kinesisClient(
 		return nil, err
 	}
 
-	log.Trace().Msgf("[webrtc] kinesis send: %s", req)
+	log.Debug().Msgf("[webrtc] kinesis send: %s", req)
 
 	sendOffer.Done(nil)
 
@@ -168,7 +168,7 @@ func kinesisClient(
 				break
 			}
 
-			log.Trace().Msgf("[webrtc] kinesis recv: %s", res)
+			log.Debug().Msgf("[webrtc] kinesis recv: %s", res)
 
 			switch res.Type {
 			case "SDP_ANSWER":

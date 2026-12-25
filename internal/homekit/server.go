@@ -145,14 +145,14 @@ func (l logger) String() string {
 }
 
 func (s *server) AddConn(v any) {
-	log.Trace().Str("stream", s.stream).Msgf("[homekit] add conn %s", logger{v})
+	log.Debug().Str("stream", s.stream).Msgf("[homekit] add conn %s", logger{v})
 	s.mu.Lock()
 	s.conns = append(s.conns, v)
 	s.mu.Unlock()
 }
 
 func (s *server) DelConn(v any) {
-	log.Trace().Str("stream", s.stream).Msgf("[homekit] del conn %s", logger{v})
+	log.Debug().Str("stream", s.stream).Msgf("[homekit] del conn %s", logger{v})
 	s.mu.Lock()
 	if i := slices.Index(s.conns, v); i >= 0 {
 		s.conns = slices.Delete(s.conns, i, i+1)
@@ -230,7 +230,7 @@ func (s *server) GetAccessories(_ net.Conn) []*hap.Accessory {
 }
 
 func (s *server) GetCharacteristic(conn net.Conn, aid uint8, iid uint64) any {
-	log.Trace().Str("stream", s.stream).Msgf("[homekit] get char aid=%d iid=0x%x", aid, iid)
+	log.Debug().Str("stream", s.stream).Msgf("[homekit] get char aid=%d iid=0x%x", aid, iid)
 
 	char := s.accessory.GetCharacterByID(iid)
 	if char == nil {
@@ -258,7 +258,7 @@ func (s *server) GetCharacteristic(conn net.Conn, aid uint8, iid uint64) any {
 }
 
 func (s *server) SetCharacteristic(conn net.Conn, aid uint8, iid uint64, value any) {
-	log.Trace().Str("stream", s.stream).Msgf("[homekit] set char aid=%d iid=0x%x value=%v", aid, iid, value)
+	log.Debug().Str("stream", s.stream).Msgf("[homekit] set char aid=%d iid=0x%x value=%v", aid, iid, value)
 
 	char := s.accessory.GetCharacterByID(iid)
 	if char == nil {
@@ -283,7 +283,7 @@ func (s *server) SetCharacteristic(conn net.Conn, aid uint8, iid uint64, value a
 			return
 		}
 
-		log.Trace().Str("stream", s.stream).Msgf("[homekit] stream id=%x cmd=%d", conf.Control.SessionID, conf.Control.Command)
+		log.Debug().Str("stream", s.stream).Msgf("[homekit] stream id=%x cmd=%d", conf.Control.SessionID, conf.Control.Command)
 
 		switch conf.Control.Command {
 		case camera.SessionCommandEnd:
@@ -325,7 +325,7 @@ func (s *server) SetCharacteristic(conn net.Conn, aid uint8, iid uint64, value a
 }
 
 func (s *server) GetImage(conn net.Conn, width, height int) []byte {
-	log.Trace().Str("stream", s.stream).Msgf("[homekit] get image width=%d height=%d", width, height)
+	log.Debug().Str("stream", s.stream).Msgf("[homekit] get image width=%d height=%d", width, height)
 
 	stream := streams.Get(s.stream)
 	cons := keyframe.New()

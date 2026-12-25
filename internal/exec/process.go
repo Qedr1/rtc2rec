@@ -31,7 +31,7 @@ func processOptions(query url.Values) exec.Options {
 	}
 	opt.KillTimeout = d
 
-	if log.Trace().Enabled() {
+	if log.Debug().Enabled() {
 		opt.Stderr = &logWriter{}
 	}
 
@@ -105,12 +105,12 @@ func finishStartup(process *exec.Process, err error, transport string) error {
 	return err
 }
 
-// logWriter forwards stderr at trace level. pkg/exec keeps its own stderr tail.
+// logWriter forwards stderr at debug level. pkg/exec keeps its own stderr tail.
 type logWriter struct{}
 
 func (l *logWriter) Write(p []byte) (int, error) {
 	if b := trimSpace(p); b != nil {
-		log.Trace().Msgf("[exec] %s", b)
+		log.Debug().Msgf("[exec] %s", b)
 	}
 	return len(p), nil
 }

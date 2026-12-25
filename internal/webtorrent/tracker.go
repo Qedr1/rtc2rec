@@ -28,7 +28,7 @@ func tracker(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		//log.Trace().Msgf("[webtorrent] message=%v", msg)
+		//log.Debug().Msgf("[webtorrent] message=%v", msg)
 
 		if msg.InfoHash == "" || msg.PeerId == "" {
 			continue

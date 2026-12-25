@@ -90,7 +90,7 @@ func onvifDeviceService(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Trace().Msgf("[onvif] server request %s %s:\n%s", r.Method, r.RequestURI, b)
+	log.Debug().Msgf("[onvif] server request %s %s:\n%s", r.Method, r.RequestURI, b)
 
 	if auth != nil {
 		switch operation {
@@ -191,7 +191,7 @@ func onvifDeviceService(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Trace().Msgf("[onvif] server response:\n%s", b)
+	log.Debug().Msgf("[onvif] server response:\n%s", b)
 
 	w.Header().Set("Content-Type", "application/soap+xml; charset=utf-8")
 	if _, err = w.Write(b); err != nil {
@@ -243,7 +243,7 @@ func apiOnvif(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if l := log.Trace(); l.Enabled() {
+		if l := log.Debug(); l.Enabled() {
 			b, _ := client.MediaRequest(onvif.MediaGetProfiles)
 			l.Msgf("[onvif] src=%s profiles:\n%s", src, b)
 		}

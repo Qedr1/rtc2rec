@@ -295,7 +295,7 @@ func (p *Producer) reconnect(workerID, retry int) {
 	source := p.source()
 	if p.workerID != workerID {
 		p.mu.Unlock()
-		log.Trace().Msgf("[streams] stop reconnect url=%s", source)
+		log.Debug().Msgf("[streams] stop reconnect url=%s", source)
 		return
 	}
 
@@ -425,10 +425,10 @@ func (p *Producer) stopUnusedLocked() {
 
 	switch p.state {
 	case stateExternal:
-		log.Trace().Msgf("[streams] skip stop external producer")
+		log.Debug().Msgf("[streams] skip stop external producer")
 		return
 	case stateNone:
-		log.Trace().Msgf("[streams] skip stop none producer")
+		log.Debug().Msgf("[streams] skip stop none producer")
 		return
 	case stateStart, stateReconnect:
 		// Invalidate both the running worker and any pending reconnect.

@@ -42,7 +42,7 @@ func crealityClient(url string) (core.Producer, error) {
 		return nil, err
 	}
 
-	log.Trace().Msgf("[webrtc] offer:\n%s", offer)
+	log.Debug().Msgf("[webrtc] offer:\n%s", offer)
 
 	body, err := offerToB64(offer)
 	if err != nil {
@@ -69,7 +69,7 @@ func crealityClient(url string) (core.Producer, error) {
 		return nil, err
 	}
 
-	log.Trace().Msgf("[webrtc] answer:\n%s", answer)
+	log.Debug().Msgf("[webrtc] answer:\n%s", answer)
 
 	if answer, err = fixCrealitySDP(answer); err != nil {
 		return nil, err

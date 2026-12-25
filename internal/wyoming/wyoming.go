@@ -60,7 +60,7 @@ func Init() {
 				return stream.Play(prod)
 			},
 			Trace: func(format string, v ...any) {
-				log.Trace().Msgf("[wyoming] "+format, v...)
+				log.Debug().Msgf("[wyoming] "+format, v...)
 			},
 			Error: func(format string, v ...any) {
 				log.Error().Msgf("[wyoming] "+format, v...)
@@ -91,7 +91,7 @@ func serve(srv *wyoming.Server, mode, address string) {
 func handle(srv *wyoming.Server, mode string, conn net.Conn) {
 	addr := conn.RemoteAddr()
 
-	log.Trace().Msgf("[wyoming] %s connected", addr)
+	log.Debug().Msgf("[wyoming] %s connected", addr)
 
 	switch mode {
 	case "mic":
@@ -102,5 +102,5 @@ func handle(srv *wyoming.Server, mode string, conn net.Conn) {
 		srv.Handle(conn)
 	}
 
-	log.Trace().Msgf("[wyoming] %s disconnected", addr)
+	log.Debug().Msgf("[wyoming] %s disconnected", addr)
 }

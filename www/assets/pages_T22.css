@@ -138,15 +138,19 @@ main .error { color: var(--error) }
 }
 
 /* Log */
+#level, #search { min-width: 10rem }
+#search { width: min(20rem, 32vw) }
 #clean { color: var(--danger); margin-left: auto }
 #log { font: 13px/1.5 monospace }
 #log td { vertical-align: top; white-space: pre-wrap }
 #log td:first-child { color: var(--muted); white-space: nowrap }
 #log td:nth-child(2) { font-weight: 600; text-transform: uppercase }
-#log :is(.trace, .debug) { color: var(--muted) }
+#log .debug { color: var(--muted) }
 #log .info td:nth-child(2) { color: var(--accent) }
 #log .warn { color: var(--warning) }
+#log .error { color: var(--error) }
 @media (max-width: 720px) {
+	#level, #search { width: 100%; min-width: 0 }
     #log td:is(:first-child, :nth-child(2)) { display: inline-block; margin-right: 12px }
     #log td { padding: 2px 0 }
 }

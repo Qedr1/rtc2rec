@@ -22,7 +22,7 @@ func handlerWSHLS(tr *ws.Transport, msg *ws.Message) error {
 	cons.FormatName = "hls/fmp4"
 	cons.WithRequest(tr.Request)
 
-	log.Trace().Msgf("[hls] new ws consumer codecs=%s", codecs)
+	log.Debug().Msgf("[hls] new ws consumer codecs=%s", codecs)
 
 	if err := stream.AddConsumer(cons); err != nil {
 		log.Error().Err(err).Caller().Send()

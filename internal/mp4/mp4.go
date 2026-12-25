@@ -98,7 +98,7 @@ func handlerKeyframe(w http.ResponseWriter, r *http.Request) {
 }
 
 func handlerMP4(w http.ResponseWriter, r *http.Request) {
-	log.Trace().Msgf("[mp4] %s %+v", r.Method, r.Header)
+	log.Debug().Msgf("[mp4] %s %+v", r.Method, r.Header)
 
 	query := r.URL.Query()
 

@@ -124,15 +124,15 @@ func rtspHandler(rawURL string) (core.Producer, error) {
 		conn.Backchannel = true
 	}
 
-	if log.Trace().Enabled() {
+	if log.Debug().Enabled() {
 		conn.Listen(func(msg any) {
 			switch msg := msg.(type) {
 			case *tcp.Request:
-				log.Trace().Msgf("[rtsp] client request:\n%s", msg)
+				log.Debug().Msgf("[rtsp] client request:\n%s", msg)
 			case *tcp.Response:
-				log.Trace().Msgf("[rtsp] client response:\n%s", msg)
+				log.Debug().Msgf("[rtsp] client response:\n%s", msg)
 			case string:
-				log.Trace().Msgf("[rtsp] client msg: %s", msg)
+				log.Debug().Msgf("[rtsp] client msg: %s", msg)
 			}
 		})
 	}
@@ -145,7 +145,7 @@ func rtspHandler(rawURL string) (core.Producer, error) {
 		if !conn.Backchannel {
 			return nil, err
 		}
-		log.Trace().Msgf("[rtsp] describe (backchannel=%t) err: %v", conn.Backchannel, err)
+		log.Debug().Msgf("[rtsp] describe (backchannel=%t) err: %v", conn.Backchannel, err)
 
 		// second try without backchannel, we need to reconnect
 		conn.Backchannel = false
@@ -164,16 +164,16 @@ func tcpHandler(conn *rtsp.Conn) {
 	var name string
 	var closer func()
 
-	trace := log.Trace().Enabled()
+	trace := log.Debug().Enabled()
 	level := zerolog.WarnLevel
 
 	conn.Listen(func(msg any) {
 		if trace {
 			switch msg := msg.(type) {
 			case *tcp.Request:
-				log.Trace().Msgf("[rtsp] server request:\n%s", msg)
+				log.Debug().Msgf("[rtsp] server request:\n%s", msg)
 			case *tcp.Response:
-				log.Trace().Msgf("[rtsp] server response:\n%s", msg)
+				log.Debug().Msgf("[rtsp] server response:\n%s", msg)
 			}
 		}
 

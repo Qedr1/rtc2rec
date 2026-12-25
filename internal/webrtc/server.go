@@ -194,7 +194,7 @@ func inputWebRTC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Trace().Msgf("[webrtc] WHIP offer\n%s", offer)
+	log.Debug().Msgf("[webrtc] WHIP offer\n%s", offer)
 
 	pc, err := PeerConnection(false)
 	if err != nil {
@@ -222,7 +222,7 @@ func inputWebRTC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Trace().Msgf("[webrtc] WHIP answer\n%s", answer)
+	log.Debug().Msgf("[webrtc] WHIP answer\n%s", answer)
 
 	id := strconv.FormatInt(time.Now().UnixNano(), 36)
 	storeSession(id, prod)

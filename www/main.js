@@ -9,10 +9,17 @@ document.body.insertAdjacentHTML('afterbegin', `
     <nav>
         <a href="index.html"><b>rtc<span>2</span>rec</b></a>
         <a href="config.html">Config</a>
-        <a href="log.html">Log</a>
+        <a href="log.html" id="log-nav" hidden>Log</a>
     </nav>
 </header>
 `);
+
+const logNav = document.getElementById('log-nav');
+if (logNav) {
+    fetch(new URL('api/log', location.href), {method: 'HEAD', cache: 'no-store'})
+        .then(response => { logNav.hidden = !response.ok; })
+        .catch(() => { logNav.hidden = true; });
+}
 
 {
     const page = location.pathname.split('/').pop() || 'index.html';

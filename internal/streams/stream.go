@@ -119,7 +119,7 @@ func (s *Stream) RemoveProducer(prod core.Producer) {
 
 func (s *Stream) stopProducers() {
 	if s.pending.Load() > 0 {
-		log.Trace().Msg("[streams] skip stop pending producer")
+		log.Debug().Msg("[streams] skip stop pending producer")
 		return
 	}
 

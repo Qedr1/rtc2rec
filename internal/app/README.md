@@ -152,11 +152,11 @@ You can set different log levels for different modules.
 ```yaml
 log:
   format: ""        # empty (default, autodetect color support), color, json, text 
-  level: "info"     # disabled, trace, debug, info (default), warn, error
+  level: "info"     # disabled, debug, info (default), warn, error
   output: "stderr"  # empty (only to memory), stderr (default), stdout
   time: "UNIXMS"    # empty (disable timestamp), UNIXMS (default), UNIXMICRO, UNIXNANO
   
-  api: trace   # module name: log level
+  api: debug   # module name: log level
 ```
 
 Modules: `api`, `streams`, `rtsp`, `webrtc`, `mp4`, `hls`, `mjpeg`, `hass`, `homekit`, `onvif`, `rtmp`, `webtorrent`, `wyoming`, `echo`, `exec`, `expr`, `ffmpeg`, `unifi`, `wyze`, `xiaomi`.

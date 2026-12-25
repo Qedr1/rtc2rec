@@ -107,6 +107,7 @@ func (m *manager) camera(name string) Camera {
 	return c
 }
 func (m *manager) changed(name string) {
+	app.Logger.Debug().Str("stream", name).Msg("[record] camera configuration changed")
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.probes, name)
@@ -118,6 +119,7 @@ func (m *manager) reconcile(name string) {
 		return
 	}
 	c := m.camera(name)
+	app.Logger.Debug().Str("stream", name).Str("mode", c.Mode).Msg("[record] reconcile camera")
 	d := m.effective(c)
 	s := streams.Get(name)
 	var sources []string
@@ -227,6 +229,7 @@ func (m *manager) settings(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "cannot save recording configuration", 500)
 			return
 		}
+		app.Logger.Debug().Str("action", "update_defaults").Msg("[record] camera settings changed")
 		m.Defaults = d
 		for name := range m.Streams {
 			m.reconcile(name)
@@ -239,6 +242,7 @@ func (m *manager) settings(w http.ResponseWriter, r *http.Request) {
 }
 func (m *manager) handle(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("src")
+	app.Logger.Debug().Str("stream", name).Str("method", r.Method).Msg("[record] camera request")
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.closed {
@@ -296,6 +300,7 @@ func (m *manager) handle(w http.ResponseWriter, r *http.Request) {
 		}
 		m.Streams[name] = c
 		m.reconcile(name)
+		app.Logger.Debug().Str("stream", name).Str("mode", c.Mode).Msg("[record] camera mode changed")
 	default:
 		http.Error(w, "method not allowed", 405)
 		return
@@ -353,6 +358,7 @@ func (m *manager) newProbe(name string) func(context.Context) *onvif.EventInfo {
 }
 
 func probeEvents(ctx context.Context, sources []string, address string) *onvif.EventInfo {
+	app.Logger.Debug().Str("address", creds.SecretString(address)).Msg("[record] probe camera motion")
 	var info onvif.EventInfo
 	sub, err := subscribe(ctx, sources, address, &info)
 	if err == nil {
@@ -361,5 +367,6 @@ func probeEvents(ctx context.Context, sources []string, address string) *onvif.E
 	if err != nil && !errors.Is(err, context.Canceled) {
 		info.Error = creds.SecretString(err.Error())
 	}
+	app.Logger.Debug().Bool("subscribed", info.Subscribed).Msg("[record] camera motion probe result")
 	return &info
 }
