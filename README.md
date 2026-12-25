@@ -8,13 +8,14 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 
 - [Home page](#home-page)
   - [Live video and camera status](#live-video-and-camera-status)
-  - [Camera network map](#camera-network-map)
+  - [Cameras network map](#cameras-network-map)
 - [Video recording and playback](#video-recording-and-playback)
   - [Recording settings](#recording-settings)
   - [Recording modes and status](#recording-modes-and-status)
   - [Retention](#retention)
   - [Archive browser](#archive-browser)
   - [Built-in player and download](#built-in-player-and-download)
+- [Log page](#log-page)
 - [What rtc2rec adds to go2rtc](#what-rtc2rec-adds-to-go2rtc)
 - [Terms and definitions](#terms-and-definitions)
 - [Architecture](#architecture)
@@ -111,6 +112,16 @@ Select a preview to open the player over the archive. The timer at the top left 
 Select the **download** icon above the playback controls to save the MP4. For an ongoing recording, the download includes all complete fragments available at the time of the request. Recording continues uninterrupted.
 
 [![Built-in player at 7 seconds of a 21-second clip, with the progress bar, playback controls and MP4 download button](website/public/images/rtc2rec-player.png)](website/public/images/rtc2rec-player.png)
+
+## Log page
+
+The **Log** page is available to the `admin` account. It lists structured records with their time, level and message. Use **Level** to choose **All levels**, **Debug**, **Info**, **Warning** or **Error**. Enter text in **Search** to find matching message content. The page starts with **Reverse Log Order: ON**, so the newest records appear first. Web activity records include the client IP address and authenticated user.
+
+The Log page shows the level selector, content search, newest-first order and recent web activity with the client IP and user.
+
+[![The Log page filtered to Info records containing web action](website/public/images/rtc2rec-log-filter_T35.png)](website/public/images/rtc2rec-log-filter_T35.png)
+
+*The filters narrow the list to Info records whose message contains `web action`.*
 
 <a name="rtc2rec-and-go2rtc-compared"></a>
 
