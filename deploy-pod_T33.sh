@@ -6,10 +6,11 @@ binary=${1:-./go2rtc}
 host=${DEPLOY_HOST:-root@192.168.7.221}
 remote=/opt/cam/rtc2rec
 temporary=/opt/cam/rtc2rec.new
+ssh_options=(-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new)
 
 test -f "$binary"
-scp -o BatchMode=yes -o ConnectTimeout=10 "$binary" "$host:$temporary"
-ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" /bin/bash -s <<'REMOTE'
+scp "${ssh_options[@]}" "$binary" "$host:$temporary"
+ssh "${ssh_options[@]}" "$host" /bin/bash -s <<'REMOTE'
 set -euo pipefail
 remote=/opt/cam/rtc2rec
 temporary=/opt/cam/rtc2rec.new
