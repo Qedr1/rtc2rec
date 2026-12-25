@@ -19,9 +19,9 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 - [What rtc2rec adds to go2rtc](#what-rtc2rec-adds-to-go2rtc)
 - [Terms and definitions](#terms-and-definitions)
 - [Architecture](#architecture)
-  - [Clip creation](#clip-creation)
-  - [Period selection](#period-selection)
-  - [Media delivery](#media-delivery)
+  - [Live viewing](#live-viewing)
+  - [Recording](#recording)
+  - [Archive playback](#archive-playback)
 
 ## Home page
 
@@ -135,6 +135,10 @@ The Log page shows the level selector, content search, newest-first order and re
 - A built-in archive player with seeking and MP4 downloads.
 - Playback while a clip is still being recorded.
 - Responsive camera cards with recording controls and status indicators.
+- An admin-only Log page with Debug, Info, Warning and Error filters plus content search.
+- Newest-first Log rows with authenticated web activity, client IP addresses and login names.
+- Classic debug, info, warning and error levels with `info` as the default threshold.
+- A camera-aware `/api/health` endpoint that reports healthy only when every configured stream has video.
 - Camera availability checks even when no one is watching.
 - A self-hosted web interface with all assets bundled in the recorder.
 - A minimal [Docker image](docker/README.md) for direct H.264 and H.265 streams.
@@ -147,34 +151,42 @@ The Log page shows the level selector, content search, newest-first order and re
 
 ## Architecture
 
-The recorder receives a configured stream and, in motion mode, camera events. It writes MP4 clips to the archive.
+rtc2rec starts with a configured stream. The stream module serves independent consumers, so a browser can watch live while the recorder writes the same source. Motion mode adds ONVIF events that decide when buffered frames become a clip.
 
-The archive browser groups the clips by time and passes the selected clip to the built-in player for playback or download.
+Archive playback starts after a clip is selected. The archive browser finds calendar periods and clip entries. The built-in player reads complete fragments from a finished or growing MP4, exposes a timeline and seeking, then sends media through WebRTC, MSE or HLS or returns an MP4 download.
 
-```text
-Stream + optional motion events
-  |
-  v
-Clip creation (recorder)
-  | MP4 clips
-  v
-Period selection (archive browser)
-  | Selected clip
-  v
-Media delivery (built-in player)
-  |
-  v
-Playback or download
+```mermaid
+flowchart LR
+    stream["Configured stream"]
+    motion["Optional ONVIF motion events"]
+    viewer["Browser viewer"]
+    live["WebRTC / MSE / HLS / MJPEG"]
+    recorder["Recorder consumer"]
+    archive["MP4 archive"]
+    browser["Archive browser"]
+    player["Built-in player"]
+    playback["WebRTC / MSE / HLS"]
+    download["MP4 download"]
+
+    stream -->|subscribe| viewer
+    viewer -->|deliver| live
+    stream -->|consume| recorder
+    motion -->|trigger| recorder
+    recorder -->|write| archive
+    archive -->|select| browser
+    browser -->|open| player
+    player -->|play| playback
+    player -->|save| download
 ```
 
-### Clip creation
+### Live viewing
 
-The recorder starts each clip on a video keyframe. In motion mode it keeps recent frames in memory so the file can start before the event. The clip’s timestamp determines its folder and filename in the archive.
+The browser viewer requests a configured stream from the stream module. `video-stream.js` negotiates the available media mode and displays live video through WebRTC, MSE, HLS or MJPEG. Closing the viewer removes that consumer while the configured stream remains available to other consumers.
 
-### Period selection
+### Recording
 
-The archive browser requests the available periods for one camera. The server checks the selected branch and stops searching each other branch as soon as it finds an accessible clip. The browser requests the clips for the selected hour and loads previews as they come into view.
+The recorder subscribes to the same configured stream as another consumer. Full recording opens a clip at a video keyframe and rotates it at the configured duration. Motion recording keeps a prebuffer, opens the clip when an ONVIF event arrives and continues until the after-motion deadline. The recorder writes the resulting MP4 fragments into the archive.
 
-### Media delivery
+### Archive playback
 
-The built-in player uses the clip’s path to request video from the server. It automatically selects WebRTC, MSE or HLS for playback. A download request returns the MP4 file directly.
+The archive browser requests the available calendar periods and clips for one camera. Selecting a clip opens it in the built-in player. The player reads the clip timeline, supports seeking and plays through WebRTC, MSE or HLS. A download request returns the MP4 file directly, including the complete fragments available from a growing recording.
