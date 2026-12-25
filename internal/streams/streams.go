@@ -33,7 +33,7 @@ func Init() {
 	api.HandleFunc("api/streams.dot", apiStreamsDOT)
 	api.HandleFunc("api/preload", apiPreload)
 	api.HandleFunc("api/schemes", apiSchemes)
-	api.HandleFuncNoAuth("api/health", apiHealth)
+	api.HandleFuncNoAuth("/api/health", apiHealth)
 
 	if cfg.Publish == nil && cfg.Preload == nil {
 		return
