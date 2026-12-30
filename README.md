@@ -59,8 +59,8 @@ Open **Config** (`/config.html`). **Configuration file** appears only when you s
 
 [![Config with Recording settings, the admin-only Configuration file editor and Add a camera](website/public/images/rtc2rec-config.png)](website/public/images/rtc2rec-config.png)
 
-1. Expand **Recording settings** and set **Archive root** to an absolute path that rtc2rec can write to. Changing this path leaves existing clips in their original folder.
-2. Review the [retention period](#retention), file duration and motion intervals. Select **Save defaults**.
+1. Expand **Recording settings**. The **Storage** block contains **Archive root** and **Retention (hours)**. Changing the archive root leaves existing clips in their original folder.
+2. Set **File duration (minutes)** in **Full record**. Set **Before motion (seconds)** and **After last motion (seconds)** in **Motion Detect Records**. Select **Save defaults**.
 3. Select **Configure** next to a camera and choose a [recording mode](#recording-modes-and-status). Leave interval fields blank to inherit the defaults or enter values for this camera. Select **Save camera**.
 
 If **Motion detect only** is missing, enter the camera’s **ONVIF address**, **Username** and **Password** under **Configure**. Select **Save camera**, then **Probe saved settings**. Once rtc2rec subscribes to the camera’s ONVIF motion events, choose **Motion detect only** and save the camera settings.
@@ -73,11 +73,13 @@ If **Motion detect only** is missing, enter the camera’s **ONVIF address**, **
 
 On the home page, select **Full record** or **Motion detect only** below the camera’s action icons. Clear the selected checkbox to stop recording. If motion detection becomes unavailable while motion mode is active, select **Stop motion recording**.
 
-| Mode | When rtc2rec saves video | Default intervals |
+| Mode | When rtc2rec saves video | Interval settings |
 | --- | --- | --- |
-| **Full record** | Records continuously, even with no viewers. A new clip starts at the first keyframe at or after the target duration. | **File duration** is 10 minutes. |
-| **Motion detect only** | Saves buffered video from before the trigger and continues after it. Each new event restarts the **After last motion** timer. | **Before motion** and **After last motion** are 10 seconds each. |
+| **Full record** | Records continuously, even with no viewers. A new clip starts at the first keyframe at or after the target duration. | Default **File duration** is 10 minutes. Each camera can override it. |
+| **Motion detect only** | Saves buffered video from before the trigger and continues after it. Each new positive ONVIF event restarts the **After last motion** timer. | Values configured in **Motion Detect Records**. Each camera can override them. |
 | **Off** | Stops recording. Existing clips remain subject to retention. | None |
+
+Motion recording opens a clip when the camera reports a positive ONVIF motion event. It includes the configured **Before motion** buffer. Each subsequent positive event extends the same clip by restarting **After last motion**. The clip closes after that timer expires without another positive event. The recorder uses the camera's ONVIF events and does not create motion events from video pixels.
 
 The read-only badge updates about once a second. **Saving** means a change is pending. **Off** means recording is disabled. In motion mode, the badge changes from **Waiting** to **Recording** when motion triggers a clip, then returns to **Waiting** when the clip ends. Recording and ONVIF errors appear in the same badge.
 
@@ -188,7 +190,7 @@ The browser viewer requests a configured stream from the stream module. `video-s
 
 ### Recording
 
-The recorder subscribes to the same configured stream as another consumer. Full recording opens a clip at a video keyframe and rotates it at the configured duration. Motion recording keeps a prebuffer, opens the clip when an ONVIF event arrives and continues until the after-motion deadline. The recorder writes the resulting MP4 fragments into the archive.
+The recorder subscribes to the same configured stream as another consumer. Full recording opens a clip at a video keyframe and rotates it at the configured duration. Motion recording keeps a prebuffer, opens the clip on a positive ONVIF event and resets the after-motion deadline for each subsequent positive event. The recorder writes the resulting MP4 fragments into the archive.
 
 ### Archive playback
 
