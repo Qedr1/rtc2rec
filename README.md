@@ -25,9 +25,9 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 
 ## Home page
 
-[![Home page showing the test cameras Camera 01 and Camera 02 with their recording states](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
+[![Home page showing Camera 01 waiting in motion mode and Camera 02 recording continuously, with a narrow browser view](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
 
-The screenshot uses the test camera names Camera 01 and Camera 02. The badge after each camera name shows its [recording status](#recording-modes-and-status). Select the image to enlarge it.
+The screenshot uses test camera names. Camera 01 is waiting in motion mode and Camera 02 is recording continuously. The badge after each camera name shows its [recording status](#recording-modes-and-status). Select the image to enlarge it.
 
 The screenshot uses test camera names and does not expose private camera settings.
 
