@@ -95,7 +95,7 @@ Select **records**, the second icon on a camera card. The archive opens in a new
 
 Choose a **Year**, **Month**, **Day** or **Hour** in the horizontal navigation rows. Each row shows only periods with recordings. Selecting a period opens its latest available hour and updates the previews without reloading the page. Copy the page address to reopen that hour, or use your browser’s Back and Forward buttons to revisit earlier selections.
 
-Previews show the clip start time for continuous recordings and the trigger time for motion recordings. A **Recording** badge marks a clip still being written.
+The archive browser is served at `/archive.html`. Previews show the clip start time for continuous recordings and the trigger time for motion recordings, together with the clip duration. A **Recording** badge marks a clip still being written.
 
 [![Garage archive with Year, Month, Day and Hour rows. The selected hour is 17:00 on 23 December 2026.](website/public/images/rtc2rec-archive.png)](website/public/images/rtc2rec-archive.png)
 
@@ -115,13 +115,15 @@ Select the **download** icon above the playback controls to save the MP4. For an
 
 ## Log page
 
-The **Log** page is available to the `admin` account. It lists structured records with their time, level and message. Use **Level** to choose **All levels**, **Debug**, **Info**, **Warning** or **Error**. Enter text in **Search** to find matching message content. The page starts with **Reverse Log Order: ON**, so the newest records appear first. Web activity records include the client IP address and authenticated user.
+The **Log** page is available only to the `admin` account. It lists structured records with their time, level and message. **Search** matches text in the record content. **Filter by date** applies an inclusive local date and time range. **Reverse Log Order: ON** shows the newest records first. Web activity records include the client IP address and authenticated user. The active log threshold comes from the server configuration, so the page does not select a log level.
 
-The Log page shows the level selector, content search, newest-first order and recent web activity with the client IP and user.
+Info records cover user navigation, changing button actions and the successful authentication event. WebSocket handshakes, transport messages and service requests are recorded at Debug. A successful browser authentication session is reused by the camera WebSocket connections on the same origin.
 
-[![The Log page filtered to Info records containing web action](website/public/images/rtc2rec-log-filter_T35.png)](website/public/images/rtc2rec-log-filter_T35.png)
+[![The Log page showing structured records and the date filter control](website/public/images/rtc2rec-log_T35.png)](website/public/images/rtc2rec-log_T35.png)
 
-*The filters narrow the list to Info records whose message contains `web action`.*
+[![The Log page showing records inside an applied date and time range](website/public/images/rtc2rec-log-filter_T35.png)](website/public/images/rtc2rec-log-filter_T35.png)
+
+The second screenshot shows records remaining inside the selected inclusive date and time range.
 
 <a name="rtc2rec-and-go2rtc-compared"></a>
 
@@ -131,13 +133,14 @@ The Log page shows the level selector, content search, newest-first order and re
 - Motion-triggered recording via ONVIF with adjustable intervals before the trigger and after the last event.
 - Automatic cleanup of completed recordings after the retention period.
 - Archive navigation by year, month, day and hour.
-- Clip previews with timestamps.
+- Clip previews with timestamps and duration.
 - A built-in archive player with seeking and MP4 downloads.
 - Playback while a clip is still being recorded.
+- A same-origin browser authentication session reused by camera WebSocket connections.
 - Responsive camera cards with recording controls and status indicators.
-- An admin-only Log page with Debug, Info, Warning and Error filters plus content search.
+- An admin-only Log page with content search and inclusive date and time filtering.
 - Newest-first Log rows with authenticated web activity, client IP addresses and login names.
-- Classic debug, info, warning and error levels with `info` as the default threshold.
+- Info-level user navigation and button actions with WebSocket transport diagnostics at Debug.
 - A camera-aware `/api/health` endpoint that reports healthy only when every configured stream has video.
 - Camera availability checks even when no one is watching.
 - A self-hosted web interface with all assets bundled in the recorder.
