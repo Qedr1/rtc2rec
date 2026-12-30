@@ -1,4 +1,4 @@
-.controls, .camera-heading, .modes, .camera, .name, .actions, .settings, .controls button {
+.controls, .camera-heading, .camera, .name, .actions, .settings, .controls button {
     display: flex;
     align-items: center;
 }
@@ -23,8 +23,6 @@
     text-align: center;
     background: var(--hover);
 }
-.modes { gap: 17px; margin-left: auto; flex-wrap: wrap }
-.modes span { color: var(--muted) }
 .controls button { gap: 8px; text-transform: capitalize }
 
 .controls .primary svg { fill: currentColor; stroke-width: 1.5 }
@@ -98,15 +96,12 @@ article:has(.viewer:checked) { background: var(--selected) }
 .info { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
 @media (max-width: 860px) {
     .controls { gap: 14px }
-    .modes { gap: 12px }
-    .modes span { display: none }
     .controls .all { padding-left: 0 }
 }
 @media (max-width: 720px) {
     .controls, .camera-heading { gap: 6px }
     .controls .all { font-size: 21px }
     .controls button { height: 36px; padding: 0 15px }
-    .modes { flex: 1 0 100%; justify-content: space-between }
     #streams { gap: 12px }
     .actions { gap: 10px; margin-block: 8px }
 }
@@ -114,7 +109,6 @@ article:has(.viewer:checked) { background: var(--selected) }
     .controls .primary { padding-inline: 9px; gap: 5px }
     article { padding-inline: 12px }
     .settings { column-gap: 12px }
-    .modes { gap: 6px }
     .actions { gap: 6px }
 }
 

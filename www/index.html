@@ -22,13 +22,6 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg>stream
             </button>
         </div>
-        <div class="modes" role="group" aria-label="Modes">
-            <span>Modes</span>
-            <label><input type="checkbox" name="webrtc" checked>webrtc</label>
-            <label><input type="checkbox" name="mse" checked>mse</label>
-            <label><input type="checkbox" name="hls" checked>hls</label>
-            <label><input type="checkbox" name="mjpeg" checked>mjpeg</label>
-        </div>
     </div>
     <section id="streams" aria-label="Cameras"></section>
     <div class="info"></div>
@@ -150,10 +143,7 @@
 
             if (!url.searchParams.has('src')) return;
 
-            let mode = document.querySelectorAll('.modes input');
-            mode = Array.from(mode).filter(i => i.checked).map(i => i.name).join(',');
-
-            window.location.href = `${url}&mode=${mode}`;
+            window.location.href = url;
         });
 
     const grid = document.getElementById('streams');

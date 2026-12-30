@@ -25,15 +25,15 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
 
 ## Home page
 
-[![Annotated desktop and mobile home pages with every unique interactive control labeled. Map and Stream sit next to Cameras. Camera 01 is waiting for motion and Camera 02 is recording continuously.](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
+[![Home page showing the test cameras Camera 01 and Camera 02 with their recording states](website/public/images/rtc2rec-cameras.png)](website/public/images/rtc2rec-cameras.png)
 
-Camera cards sit side by side on wide screens and stack on phones. The badge after each camera name shows its [recording status](#recording-modes-and-status). Select any screenshot to enlarge it.
+The screenshot uses the test camera names Camera 01 and Camera 02. The badge after each camera name shows its [recording status](#recording-modes-and-status). Select the image to enlarge it.
 
-The screenshots use sample camera names. Private settings are hidden and video is blurred.
+The screenshot uses test camera names and does not expose private camera settings.
 
 ### Live video and camera status
 
-Select a camera name to watch it live. To watch several cameras together, check their boxes or use the checkbox next to **Cameras** to select all. Choose which playback modes to allow (WebRTC, MSE, HLS or MJPEG), then select **Stream** above the cards. Select **Map** next to **Cameras** to open the active stream topology in a dialog. Selecting cameras for viewing leaves recording unchanged.
+Select a camera name to watch it live. To watch several cameras together, check their boxes or use the checkbox next to **Cameras** to select all, then select **Stream** above the cards. The browser chooses the available playback path automatically. Select **Map** next to **Cameras** to open the active stream topology in a dialog. Selecting cameras for viewing leaves recording unchanged.
 
 The dot before each camera name shows **camera status**. While the page is open, the server checks for video about every 30 seconds, even when nobody is watching or recording.
 
