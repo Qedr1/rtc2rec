@@ -18,14 +18,27 @@
         </summary>
         <div class="record">
             <form id="defaults" class="panel">
-                <label class="wide">Archive root<input id="root" type="text" required placeholder="/mnt/4tb/cam" pattern="/.*"></label>
-                <div class="wide hint">Files are stored in a separate folder for each stream. Changing the root leaves existing recordings in place.</div>
-                <div class="wide">
-                    <label for="retention">Retention (hours)</label>
-                    <input id="retention" type="text" required maxlength="128" aria-describedby="retention-preview retention-help">
-                    <div id="retention-preview" aria-live="polite"></div>
-                    <small id="retention-help">Every hour, recordings older than this limit are deleted for all cameras. Enter 24*7 for a week or 0 to disable cleanup.</small>
-                </div>
+                <section class="record-group" data-record-group="storage" aria-label="Storage">
+                    <h2>Storage</h2>
+                    <div class="panel record-group-fields">
+                        <label class="wide">Archive root<input id="root" type="text" required placeholder="/mnt/4tb/cam" pattern="/.*"></label>
+                        <div class="wide hint">Files are stored in a separate folder for each stream. Changing the root leaves existing recordings in place.</div>
+                        <div class="wide">
+                            <label for="retention">Retention (hours)</label>
+                            <input id="retention" type="text" required maxlength="128" aria-describedby="retention-preview retention-help">
+                            <div id="retention-preview" aria-live="polite"></div>
+                            <small id="retention-help">Every hour, recordings older than this limit are deleted for all cameras. Enter 24*7 for a week or 0 to disable cleanup.</small>
+                        </div>
+                    </div>
+                </section>
+                <section class="record-group" data-record-group="full" aria-label="Full record">
+                    <h2>Full record</h2>
+                    <div class="panel record-group-fields" data-field-group="full"></div>
+                </section>
+                <section class="record-group" data-record-group="motion" aria-label="Motion Detect Records">
+                    <h2>Motion Detect Records</h2>
+                    <div class="panel record-group-fields" data-field-group="motion"></div>
+                </section>
                 <div class="wide toolbar"><button type="submit">Save defaults</button><output role="status"></output></div>
             </form>
             <h2>Cameras</h2>
@@ -43,6 +56,14 @@
                     </select></label>
                     <div class="wide hint">Blank intervals inherit the defaults shown in each field.</div>
                     <div class="wide toolbar"><button type="button" id="inherit">Use default intervals</button></div>
+                    <section class="record-group" data-record-group="full" aria-label="Full record">
+                        <h2>Full record</h2>
+                        <div class="panel record-group-fields" data-field-group="full"></div>
+                    </section>
+                    <section class="record-group" data-record-group="motion" aria-label="Motion Detect Records">
+                        <h2>Motion Detect Records</h2>
+                        <div class="panel record-group-fields" data-field-group="motion"></div>
+                    </section>
                     <label class="wide">ONVIF address<input type="text" id="address" placeholder="Enter host:port"></label>
                     <label>Username<input id="user" type="text" autocomplete="off"></label>
                     <label>Password<input id="password" type="password" autocomplete="new-password"></label>
@@ -278,9 +299,9 @@
     const defaults = $('defaults');
     const camera = $('camera');
     const fields = [
-        ['segment', 'File duration (minutes)', 60],
-        ['prebuffer', 'Before motion (seconds)', 1],
-        ['postbuffer', 'After last motion (seconds)', 1]
+        ['segment', 'File duration (minutes)', 60, 'full'],
+        ['prebuffer', 'Before motion (seconds)', 1, 'motion'],
+        ['postbuffer', 'After last motion (seconds)', 1, 'motion']
     ];
     const modes = new Map(Array.from($('mode').options, o => [o.value, o.textContent]));
     const rows = new Map();
@@ -292,7 +313,7 @@
     let inheritCredentials = false;
     let loadedAddress;
 
-    for (const [key, text, unit] of fields) {
+    for (const [key, text, unit, group] of fields) {
         for (const form of [defaults, camera]) {
             const label = document.createElement('label');
             const input = document.createElement('input');
@@ -302,7 +323,7 @@
             input.step = 'any';
             input.required = form === defaults;
             label.append(text, input);
-            form.insertBefore(label, form.querySelector('.toolbar'));
+            form.querySelector('[data-field-group="' + group + '"]').append(label);
         }
     }
 

@@ -301,7 +301,7 @@
                 path = selected;
                 showCalendar(view);
                 nextCalendar = Date.now() + 30000;
-                if (path && currentPath() !== path) {
+                if (path && currentPath() !== path && (push || currentPath())) {
                     if (push) history.pushState(null, '', address(path));
                     else history.replaceState(null, '', address(path));
                 }

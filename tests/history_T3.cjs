@@ -27,7 +27,7 @@ async function history(t,name,mode,size){
     const text=stamp.slice(0,10).split('-').reverse().join('.')+' '+stamp.slice(11).replaceAll('-',':');
     const tile=tab.getByRole('button',{name:new RegExp(text)});
     await tile.getByText('Recording').waitFor({timeout:5000});
-    assert.equal(new URL(tab.url()).searchParams.get('path'),parts.join('/'));
+    assert.equal(new URL(tab.url()).searchParams.get('path'),null);
     assert.deepEqual(await tab.locator('#calendar [role=group]:visible > span').allTextContents(),['Day','Hour']);
     await tab.waitForFunction(()=>document.querySelector('canvas')?.dataset.ready==='true',null,{timeout:15000});
     await tile.locator('.duration').waitFor({state:'visible', timeout:5000});
@@ -132,7 +132,7 @@ async function history(t,name,mode,size){
     }
     assert.ok(!(await call('streams'))[name].consumers?.length);
     await close(true);
-    assert.equal(new URL(tab.url()).searchParams.get('path'),parts.join('/'));
+    assert.equal(new URL(tab.url()).searchParams.get('path'),null);
     assert.ok(await tile.isVisible());
 }
 
@@ -272,14 +272,15 @@ test('@visual archive calendar follows available periods and browser history',as
     const route='/cams/archive.html?src=b';
     const group=name=>p.getByRole('group',{name,exact:true});
     const link=(level,text)=>group(level).getByRole('link',{name:text,exact:true});
-    const selected=async stamp=>{
-        await p.waitForURL(u=>u.searchParams.get('path')===stamp);
+    const selected=async (stamp, waitForPath=true)=>{
+        if (waitForPath) await p.waitForURL(u=>u.searchParams.get('path')===stamp);
         const [year,month,day,hour]=stamp.split('/');
         await p.getByText(day+'.'+month+'.'+year+' '+hour+':00:00',{exact:true}).waitFor();
         assert.deepEqual(await p.locator('#calendar [aria-current]').evaluateAll(list=>list.map(a=>a.dataset.value)),stamp.split('/'));
     };
     await p.goto(route);
-    await selected('2025/12/31/23');
+    await selected('2025/12/31/23',false);
+    assert.equal(new URL(p.url()).search,'?src=b');
     assert.equal(await p.locator('#period span').innerText(),'31 December 2025');
     assert.equal(await p.locator('#period strong').innerText(),'23:00');
     assert.deepEqual(await group('Year').getByRole('link').allTextContents(),['2024','2025']);

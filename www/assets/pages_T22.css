@@ -118,6 +118,13 @@ main .error { color: var(--error) }
 .record form label { display: grid; gap: 6px; min-width: 0 }
 .record form :is(input, select) { width: 100% }
 .record .wide { grid-column: 1 / -1 }
+.record-group {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 12px;
+}
+.record-group h2 { margin: 0 }
+.record-group-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: var(--space) }
 .record section h2 { margin-bottom: 12px }
 .record output { white-space: pre-wrap }
 #retention { margin: 5px 0 }
@@ -131,6 +138,7 @@ main .error { color: var(--error) }
 .record td [data-state=connected] { color: var(--online) }
 @media (max-width: 720px) {
     .record form { grid-template-columns: minmax(0, 1fr) }
+    .record-group-fields { grid-template-columns: minmax(0, 1fr) }
     .record td[data-label] > * { justify-self: start }
     .record td small { grid-column: 2 }
     .record td:last-child { width: auto }
