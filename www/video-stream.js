@@ -160,6 +160,12 @@ class VideoStream extends VideoRTC {
             this.onmessage.timeline = this.timeline;
             this.send({type:'timeline'});
         }
+        if (this.onTimeline) {
+            this.onmessage.previewTimeline = msg => {
+                if (msg.type === 'timeline') this.onTimeline(msg.value);
+            };
+            this.send({type:'timeline'});
+        }
         this.onmessage['stream'] = msg => {
             console.debug('stream.onmessge', msg);
             switch (msg.type) {

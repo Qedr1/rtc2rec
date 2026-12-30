@@ -7,7 +7,7 @@ const {lab} = require('./lab_T1.cjs');
 const routes = {
     'manage-streams': ['index', 'config', 'links'],
     'manage-recording': ['config'],
-    'view-recordings': ['records_T3'],
+    'view-recordings': ['archive'],
     navigation: ['config', 'log'],
     'view-streams': ['stream', 'hls', 'webrtc', 'webrtc-mic', 'webrtc-sync'],
     webtorrent: ['webtorrent/'],
@@ -32,7 +32,7 @@ for (const [domain, pages] of Object.entries(routes)) {
                 await p.locator('.monaco-editor.vs-dark').first().waitFor();
             }
             if (name==='index') await p.locator('article').first().waitFor();
-            if (name==='records_T3') await p.getByText('No recordings').waitFor();
+            if (name==='archive') await p.getByText('No recordings').waitFor();
             if (name==='log') await p.locator('#log tr').first().waitFor();
             if (name==='links') await p.getByText('MJPEG source').waitFor();
             if (name==='webtorrent/') await p.locator('#connect').waitFor();

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/tls"
@@ -147,6 +148,8 @@ const (
 	MimeText = "text/plain"
 )
 
+const authCookieName = "rtc2rec_session"
+
 var Handler http.Handler
 
 // HandleFunc handle pattern with relative path:
@@ -210,7 +213,11 @@ var log zerolog.Logger
 
 func middlewareLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		log.Info().
+		event := log.Debug()
+		if isUserNavigation(r) || isButtonAction(r) {
+			event = log.Info()
+		}
+		event.
 			Str("client_ip", clientIP(r)).
 			Str("user", RequestUser(r)).
 			Str("method", r.Method).
@@ -218,6 +225,23 @@ func middlewareLog(next http.Handler) http.Handler {
 			Msg("web request")
 		next.ServeHTTP(w, r)
 	})
+}
+
+func isUserNavigation(r *http.Request) bool {
+	if r.Method != http.MethodGet {
+		return false
+	}
+	path := r.URL.Path
+	if basePath != "" {
+		path = strings.TrimPrefix(path, basePath)
+	}
+	return path == "" || path == "/" || strings.HasSuffix(path, ".html") ||
+		strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
+func isButtonAction(r *http.Request) bool {
+	return r.Method == http.MethodPost || r.Method == http.MethodPut ||
+		r.Method == http.MethodPatch || r.Method == http.MethodDelete
 }
 
 func SafeRequestURI(r *http.Request) string {
@@ -263,6 +287,15 @@ func middlewareAuth(username, password string, next http.Handler) http.Handler {
 	// https://github.com/AlexxIT/go2rtc/pull/2693
 	credentials := base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
 	wantAuthHash := sha256.Sum256([]byte("Basic " + credentials))
+	session := make([]byte, 32)
+	if _, err := rand.Read(session); err != nil {
+		panic(err)
+	}
+	sessionToken := base64.RawURLEncoding.EncodeToString(session)
+	cookiePath := basePath
+	if cookiePath == "" {
+		cookiePath = "/"
+	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for _, prefix := range noauthPrefixes {
@@ -272,17 +305,34 @@ func middlewareAuth(username, password string, next http.Handler) http.Handler {
 			}
 		}
 
-		// Local access can skip the challenge, but never proves an admin login.
+		// A session cookie lets browsers reuse one successful Basic Auth login for
+		// static pages, API calls and all WebSocket handshakes on this origin.
+		cookie, cookieErr := r.Cookie(authCookieName)
+		cookieValid := cookieErr == nil && subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(sessionToken)) == 1
 		providedUser, _, _ := r.BasicAuth()
 		gotAuthHash := sha256.Sum256([]byte(r.Header.Get("Authorization")))
-		if subtle.ConstantTimeCompare(gotAuthHash[:], wantAuthHash[:]) == 1 {
-			log.Info().Str("client_ip", clientIP(r)).Str("user", username).Bool("authenticated", true).Msg("web authentication")
+		basicValid := subtle.ConstantTimeCompare(gotAuthHash[:], wantAuthHash[:]) == 1
+		if cookieValid || basicValid {
+			if basicValid && !cookieValid {
+				http.SetCookie(w, &http.Cookie{
+					Name:     authCookieName,
+					Value:    sessionToken,
+					Path:     cookiePath,
+					MaxAge:   8 * 60 * 60,
+					HttpOnly: true,
+					SameSite: http.SameSiteLaxMode,
+					Secure:   r.TLS != nil,
+				})
+			}
+			if basicValid && !cookieValid {
+				log.Info().Str("client_ip", clientIP(r)).Str("user", username).Bool("authenticated", true).Msg("web authentication")
+			}
 			if username == "admin" {
 				r = r.WithContext(context.WithValue(r.Context(), adminKey{}, true))
 			}
 			r = r.WithContext(context.WithValue(r.Context(), userContextKey{}, username))
 		} else {
-			log.Info().Str("client_ip", clientIP(r)).Str("user", providedUser).Bool("authenticated", false).Msg("web authentication")
+			log.Debug().Str("client_ip", clientIP(r)).Str("user", providedUser).Bool("authenticated", false).Msg("web authentication")
 			w.Header().Set("Www-Authenticate", `Basic realm="rtc2rec"`)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return

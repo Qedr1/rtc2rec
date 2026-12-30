@@ -56,7 +56,7 @@
       },
       {
         "files": [
-          "www/records_T3.html"
+          "www/archive.html"
         ],
         "parserOptions": {
           "sourceType": "module"

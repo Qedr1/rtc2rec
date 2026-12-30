@@ -39,7 +39,7 @@ for (const width of [375, 1280]) test('@visual active navigation and recording s
     await selected('rtc2rec');
     await p.locator('article[data-id=a]').getByRole('link',{name:'links'}).click();
     await selected('rtc2rec');
-    await p.goto('/records_T3.html?src=a&path=2025');
+    await p.goto('/archive.html?src=a&path=2025');
     await selected('rtc2rec');
     await p.locator('nav a[aria-current]').hover();
     await selected('rtc2rec');

@@ -13,22 +13,34 @@
 
 <main>
     <div class="toolbar">
-        <label>Level
-            <select id="level">
-                <option value="all">All levels</option>
-                <option value="debug">Debug</option>
-                <option value="info">Info</option>
-                <option value="warn">Warning</option>
-                <option value="error">Error</option>
-            </select>
-        </label>
         <label>Search
             <input id="search" type="search" placeholder="Search log content" autocomplete="off">
         </label>
+        <button id="date-filter" type="button" aria-pressed="false" aria-haspopup="dialog" title="Filter by date">Filter by date</button>
         <button id="update" aria-pressed="true">Auto Update: ON</button>
         <button id="reverse" aria-pressed="false">Reverse Log Order: OFF</button>
         <button id="clean">Clean</button>
     </div>
+    <dialog id="date-dialog" class="dialog-panel" aria-labelledby="date-dialog-title">
+        <div class="toolbar dialog-toolbar">
+            <h2 id="date-dialog-title">Filter by date</h2>
+            <button type="button" data-dialog-close aria-label="Close">×</button>
+        </div>
+        <div class="date-content">
+            <div class="date-fields">
+                <label>From
+                    <input id="from" type="datetime-local" step="1">
+                </label>
+                <label>To
+                    <input id="to" type="datetime-local" step="1">
+                </label>
+            </div>
+            <div class="dialog-actions">
+                <button id="date-clear" type="button">Clear</button>
+                <button class="primary" id="date-apply" type="button">Apply</button>
+            </div>
+        </div>
+    </dialog>
     <table class="panel">
         <thead>
         <tr>
@@ -62,6 +74,8 @@
 
     const reverseBtn = document.getElementById('reverse');
     const update = document.getElementById('update');
+    const dateDialog = document.getElementById('date-dialog');
+    const dateFilter = document.getElementById('date-filter');
 
     let reverseOrder = true;
     let autoUpdateEnabled = true;
@@ -84,23 +98,43 @@ reverseBtn.setAttribute('aria-pressed', reverseOrder);
         });
     }
 
+    function timestamp(value) {
+        if (typeof value === 'number') return value;
+        if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value);
+        return Date.parse(value);
+    }
+
+    function boundary(id) {
+        const value = document.getElementById(id).value;
+        return value ? new Date(value).getTime() : NaN;
+    }
+
+    function updateDateFilter() {
+        const active = Boolean(document.getElementById('from').value || document.getElementById('to').value);
+        dateFilter.setAttribute('aria-pressed', active);
+        dateFilter.textContent = active ? 'Filter by date: ON' : 'Filter by date';
+    }
+
     function applyLogStyling() {
         const KEYS = ['time', 'level', 'message'];
-        const level = document.getElementById('level').value;
         const search = document.getElementById('search').value.trim().toLowerCase();
+        const from = boundary('from');
+        const to = boundary('to');
         let visible = lines.filter(line => {
-            const normalized = normalizeLevel(line.level);
+            const time = timestamp(line.time);
             const content = Object.entries(line)
                 .filter(([key]) => key !== 'time')
                 .map(([key, value]) => `${key}=${value}`)
                 .join(' ')
                 .toLowerCase();
-            return (level === 'all' || normalized === level) && (!search || content.includes(search));
+            return (!search || content.includes(search)) &&
+                (!Number.isFinite(from) || time >= from) &&
+                (!Number.isFinite(to) || time <= to);
         });
         if (reverseOrder) visible = visible.slice().reverse();
         return visible.map(line => {
             const normalized = normalizeLevel(line.level);
-            const ts = new Date(line['time']).toLocaleString(undefined, {
+            const ts = new Date(timestamp(line['time'])).toLocaleString(undefined, {
                 hour: 'numeric',
                 minute: 'numeric',
                 second: 'numeric',
@@ -145,8 +179,20 @@ reverseBtn.setAttribute('aria-pressed', reverseOrder);
         render();
     });
 
-    document.getElementById('level').addEventListener('change', render);
     document.getElementById('search').addEventListener('input', render);
+    document.getElementById('from').addEventListener('input', render);
+    document.getElementById('to').addEventListener('input', render);
+    document.getElementById('from').addEventListener('input', updateDateFilter);
+    document.getElementById('to').addEventListener('input', updateDateFilter);
+    window.setupDialog(dateDialog, dateFilter);
+    document.getElementById('date-apply').addEventListener('click', () => dateDialog.close());
+    dateDialog.addEventListener('close', () => { render(); updateDateFilter(); });
+    document.getElementById('date-clear').addEventListener('click', () => {
+        document.getElementById('from').value = '';
+        document.getElementById('to').value = '';
+        render();
+        updateDateFilter();
+    });
 
     // Reload the logs every 5 seconds
     setInterval(() => {

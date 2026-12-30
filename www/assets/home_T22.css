@@ -119,9 +119,6 @@ article:has(.viewer:checked) { background: var(--selected) }
 }
 
 #map { border: none; padding: 0; min-height: 36px; background: transparent }
-#map-dialog { background: var(--bg); border: 1px solid var(--edge) }
-#map-dialog .toolbar { padding: 10px 16px; background: var(--panel) }
-#map-dialog button { margin-left: auto; font-size: 22px; line-height: 1; padding: 0; width: 40px }
 #network { height: min(74vh, 780px); height: min(74dvh, 780px); overflow: hidden }
 #network .vis-tooltip {
     color: var(--text);

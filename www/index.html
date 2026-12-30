@@ -33,11 +33,11 @@
     <section id="streams" aria-label="Cameras"></section>
     <div class="info"></div>
 
-    <dialog id="map-dialog" aria-labelledby="map-title">
-        <div class="toolbar">
+    <dialog id="map-dialog" class="dialog-panel" aria-labelledby="map-title">
+        <div class="toolbar dialog-toolbar">
             <h2 id="map-title">Map</h2>
             <output role="status"></output>
-            <button type="button" aria-label="Close">×</button>
+            <button type="button" data-dialog-close aria-label="Close">×</button>
         </div>
         <div id="network"></div>
     </dialog>
@@ -49,9 +49,8 @@
     const container = document.getElementById('network');
     const status = dialog.querySelector('output');
     let library;
-    dialog.querySelector('button').onclick = () => dialog.close();
+    window.setupDialog(dialog, document.getElementById('map'));
     document.getElementById('map').onclick = () => {
-        dialog.showModal();
         status.textContent = 'Loading…';
         const controller = new AbortController();
         const {signal} = controller;
@@ -211,7 +210,7 @@
             </div>
             <div class="actions">
                 ${action('stream', stream)}
-                ${action('records', `records_T3.html?src=${src}`)}
+                ${action('records', `archive.html?src=${src}`)}
                 ${action('links', `links.html?src=${src}`)}
                 ${action('info', info)}
                 ${action('probe', info + '&video=all&audio=all&microphone&onvif')}

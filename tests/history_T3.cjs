@@ -30,6 +30,8 @@ async function history(t,name,mode,size){
     assert.equal(new URL(tab.url()).searchParams.get('path'),parts.join('/'));
     assert.deepEqual(await tab.locator('#calendar [role=group]:visible > span').allTextContents(),['Day','Hour']);
     await tab.waitForFunction(()=>document.querySelector('canvas')?.dataset.ready==='true',null,{timeout:15000});
+    await tile.locator('.duration').waitFor({state:'visible', timeout:5000});
+    assert.match(await tile.locator('.duration').innerText(), /^\d{2}:\d{2}$/);
     const canvas=await tile.locator('canvas').evaluate(c=>[c.width,c.height,
         new Set(c.getContext('2d').getImageData(0,0,c.width,c.height).data).size]);
     assert.equal(canvas[0],256);
@@ -154,7 +156,7 @@ for(const mode of playbackModes) {
         await call(record,{mode:'full'});
         const file=await until(()=>files(name).find(f=>fs.statSync(f).size>50000));
         const folder=path.dirname(path.relative(path.join(root,name),file));
-        await p.goto('/records_T3.html?src='+name+'&path='+folder);
+        await p.goto('/archive.html?src='+name+'&path='+folder);
         if(!live) await p.evaluate(m=>document.querySelector('dialog video-stream').mode=m,mode);
         const tile=p.locator('#entries button').first();
         const video=p.locator('dialog video');
@@ -267,7 +269,7 @@ test('@visual archive calendar follows available periods and browser history',as
     p.setDefaultTimeout(6000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    const route='/cams/records_T3.html?src=b';
+    const route='/cams/archive.html?src=b';
     const group=name=>p.getByRole('group',{name,exact:true});
     const link=(level,text)=>group(level).getByRole('link',{name:text,exact:true});
     const selected=async stamp=>{

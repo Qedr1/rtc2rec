@@ -23,13 +23,19 @@ if (logNav) {
 
 {
     const page = location.pathname.split('/').pop() || 'index.html';
-    const section = ['records_T3.html', 'links.html'].includes(page) ? 'index.html' : page;
+    const section = ['archive.html', 'links.html'].includes(page) ? 'index.html' : page;
     const link = Array.from(document.querySelectorAll('header nav a')).find(a => a.getAttribute('href') === section);
     if (link) link.setAttribute('aria-current', page === section ? 'page' : 'location');
 }
 
 // Canvas and editor APIs require resolved colors instead of CSS variables.
 window.themeColor = name => getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
+
+window.setupDialog = (dialog, trigger) => {
+    trigger?.addEventListener('click', () => dialog.showModal());
+    dialog.querySelector('[data-dialog-close]')?.addEventListener('click', () => dialog.close());
+    return dialog;
+};
 
 // Load optional, locally bundled tools only when their panel is opened.
 window.loadScript = src => new Promise((resolve, reject) => {

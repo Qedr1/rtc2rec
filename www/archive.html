@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>records - rtc2rec</title>
+    <title>archive - rtc2rec</title>
     <link rel="stylesheet" href="assets/theme_T22.css">
     <link rel="stylesheet" href="assets/media_T22.css">
 </head>
@@ -44,7 +44,7 @@
     const closeButton = document.getElementById('close');
     const download = document.getElementById('download');
     const player = document.createElement('video-stream');
-    document.title = src + ' - records - rtc2rec';
+    document.title = src + ' - archive - rtc2rec';
     document.querySelector('h1').textContent = src;
 
     function address(path) {
@@ -170,30 +170,57 @@
         document.body.append(probe);
         const video = probe.video;
         video.muted = true;
-        const timer = setTimeout(() => finish(false), 12000);
+        const durationLabel = canvas.parentElement.querySelector('.duration');
+        const note = canvas.parentElement.querySelector('.note');
+        let hasFrame = false;
+        let durationReady = false;
+        const clock = seconds => {
+            const total = Math.max(0, Math.round(seconds));
+            return String(Math.floor(total / 60)).padStart(2, '0') + ':' +
+                String(total % 60).padStart(2, '0');
+        };
+        const timer = setTimeout(() => finish(hasFrame), 12000);
         running.set(canvas, finish);
+        probe.onTimeline = value => {
+            if (!Number.isFinite(value?.duration) || value.duration <= 0) return;
+            durationLabel.textContent = clock(value.duration);
+            durationLabel.hidden = false;
+            durationReady = true;
+            maybeFinish();
+        };
+        function maybeFinish() {
+            if (hasFrame && durationReady) finish(true);
+        }
         function finish(ok) {
             if (!probe.isConnected) return;
             clearTimeout(timer);
             if (ok && canvas.isConnected) {
+                if (!durationReady && Number.isFinite(video.duration) && video.duration > 0) {
+                    durationLabel.textContent = clock(video.duration);
+                    durationLabel.hidden = false;
+                }
                 canvas.height = Math.max(1, Math.round(canvas.width * video.videoHeight / video.videoWidth));
                 canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
                 canvas.dataset.ready = 'true';
-                canvas.nextElementSibling.hidden = true;
+                note.hidden = true;
             } else {
-                canvas.nextElementSibling.textContent = 'Preview unavailable';
+                note.textContent = 'Preview unavailable';
             }
+            probe.onTimeline = null;
             stop(probe);
             probe.remove();
             running.delete(canvas);
             next();
         }
-        function frameReady() {
-            if (video.videoWidth) finish(true);
+        function onFrameReady() {
+            if (video.videoWidth) {
+                hasFrame = true;
+                maybeFinish();
+            }
         }
         // A newly opened stream can fire loadeddata before its first frame is drawable.
-        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(frameReady);
-        else video.addEventListener('loadeddata', frameReady);
+        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrameReady);
+        else video.addEventListener('loadeddata', onFrameReady);
         probe.addEventListener('playbackerror', () => finish(false));
         probe.src = endpoint(path + '/' + canvas.dataset.name);
     }
@@ -202,7 +229,8 @@
         const button = document.createElement('button');
         const date = name.slice(0, 10).split('-').reverse().join('.');
         const stamp = date + ' ' + name.slice(11, 19).replace(/-/g, ':');
-        button.innerHTML = '<canvas width="256" height="144"></canvas><span class="note">Loading…</span>' +
+        button.innerHTML = '<canvas width="256" height="144"></canvas><span class="duration" hidden></span>' +
+            '<span class="note">Loading…</span>' +
             '<span class="stamp"></span><span class="badge">Recording</span>';
         button.title = name;
         button.querySelector('.stamp').textContent = stamp;

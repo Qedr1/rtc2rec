@@ -18,13 +18,14 @@ test('health is the only unauthenticated web endpoint and reports camera state',
 });
 
 test('web activity records authenticated HTTP and WebSocket actions with login and IP', async t => {
-    const {page} = await lab(t, false, false, {username:'admin', localAuth:true});
+    const {page} = await lab(t, false, false, {username:'admin', localAuth:true, logLevel:'debug'});
     const p = await page();
     p.setDefaultTimeout(15000);
-    await p.goto('/stream.html?src=a', {waitUntil:'domcontentloaded'});
+    await p.goto('/stream.html?src=a&src=b&src=a&src=b&src=a&src=b', {waitUntil:'domcontentloaded'});
     const logs = await until(async () => {
         const text = await logText(p);
         return text.includes('"message":"web request"') &&
+            (text.match(/"action":"connect"/g) || []).length >= 6 &&
             text.includes('"message":"web action"') &&
             text.includes('"user":"admin"') &&
             text.includes('"client_ip":"127.0.0.1"') && text;
@@ -35,10 +36,11 @@ test('web activity records authenticated HTTP and WebSocket actions with login a
     assert.match(logs, /"client_ip":"127\.0\.0\.1"/);
 });
 
-test('Log Level column fits full level names', async t => {
+test('Log page keeps the level column without a level filter', async t => {
     const {page} = await lab(t, false, false, {username:'admin'});
     const p = await page();
     await p.goto('/log.html', {waitUntil:'domcontentloaded'});
+    assert.equal(await p.locator('#level').count(), 0);
     const style = await p.locator('table th:nth-child(2)').evaluate(el => {
         const css = getComputedStyle(el);
         return {width:el.getBoundingClientRect().width, minWidth:css.minWidth, whiteSpace:css.whiteSpace};

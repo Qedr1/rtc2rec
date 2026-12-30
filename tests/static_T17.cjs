@@ -50,7 +50,7 @@ for (const prefix of ['', '/cams']) {
 
 test('other UI pages load without external HTTP requests', async t => {
     const {p, base} = await local(t, '/cams');
-    for (const route of ['config', 'log', 'records_T3', 'webrtc', 'webrtc-mic', 'webrtc-sync']) {
+    for (const route of ['config', 'log', 'archive', 'webrtc', 'webrtc-mic', 'webrtc-sync']) {
         const response = await p.goto(base + route + '.html?src=a&media=video', {waitUntil:'domcontentloaded'});
         assert.equal(response.status(), 200);
         assert.match(await p.title(), /rtc2rec$/);

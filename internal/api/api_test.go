@@ -46,6 +46,42 @@ func TestMiddlewareAuth(t *testing.T) {
 	}
 }
 
+func TestMiddlewareAuthSessionCookie(t *testing.T) {
+	called := 0
+	handler := middlewareAuth("admin", "secret", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called++
+		w.WriteHeader(http.StatusNoContent)
+	}))
+
+	first := httptest.NewRequest(http.MethodGet, "/stream.html", nil)
+	first.SetBasicAuth("admin", "secret")
+	first.RemoteAddr = "192.168.1.10:5000"
+	firstResponse := httptest.NewRecorder()
+	handler.ServeHTTP(firstResponse, first)
+	if firstResponse.Code != http.StatusNoContent {
+		t.Fatalf("first status = %d, want %d", firstResponse.Code, http.StatusNoContent)
+	}
+	cookies := firstResponse.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Name != authCookieName || cookies[0].Value == "" {
+		t.Fatalf("session cookie = %#v", cookies)
+	}
+	if !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteLaxMode || cookies[0].MaxAge <= 0 {
+		t.Fatalf("session cookie attributes = %#v", cookies[0])
+	}
+
+	second := httptest.NewRequest(http.MethodGet, "/api/ws?src=a", nil)
+	second.AddCookie(cookies[0])
+	second.RemoteAddr = "192.168.1.10:5000"
+	secondResponse := httptest.NewRecorder()
+	handler.ServeHTTP(secondResponse, second)
+	if secondResponse.Code != http.StatusNoContent {
+		t.Fatalf("cookie status = %d, want %d", secondResponse.Code, http.StatusNoContent)
+	}
+	if called != 2 {
+		t.Fatalf("handler calls = %d, want 2", called)
+	}
+}
+
 func TestLogHandlerRequiresAdmin(t *testing.T) {
 	for _, method := range []string{http.MethodGet, http.MethodHead, http.MethodDelete} {
 		t.Run(method, func(t *testing.T) {

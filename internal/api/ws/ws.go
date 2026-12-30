@@ -98,14 +98,14 @@ func initWS(origin string) {
 }
 
 func apiWS(w http.ResponseWriter, r *http.Request) {
-	log.Info().
+	log.Debug().
 		Str("client_ip", api.ClientIP(r)).
 		Str("user", api.RequestUser(r)).
 		Str("action", "connect").
 		Str("path", api.SafeRequestURI(r)).
 		Msg("web action")
 	Serve(w, r, wsHandlers)
-	log.Info().
+	log.Debug().
 		Str("client_ip", api.ClientIP(r)).
 		Str("user", api.RequestUser(r)).
 		Str("action", "disconnect").
@@ -146,7 +146,7 @@ func Serve(w http.ResponseWriter, r *http.Request, handlers map[string]WSHandler
 			break
 		}
 
-		log.Info().
+		log.Debug().
 			Str("client_ip", api.ClientIP(tr.Request)).
 			Str("user", api.RequestUser(tr.Request)).
 			Str("action", msg.Type).

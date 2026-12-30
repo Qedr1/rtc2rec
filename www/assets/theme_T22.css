@@ -211,3 +211,19 @@ dialog {
     border-radius: var(--panel-radius);
 }
 dialog::backdrop { background: #020a16d9 }
+dialog.dialog-panel { background: var(--bg); border: 1px solid var(--edge) }
+dialog .dialog-toolbar { height: 32px; min-height: 32px; padding: 0 16px; background: var(--panel) }
+dialog .dialog-toolbar button {
+    width: 16px;
+    height: 16px;
+    min-height: 16px;
+    margin-left: auto;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    background: transparent;
+    color: var(--secondary);
+    border: 0;
+    border-radius: 4px;
+}
+dialog .dialog-toolbar button:hover { background: var(--hover); color: var(--accent) }
