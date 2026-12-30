@@ -17,6 +17,7 @@ rtc2rec is a fork of [go2rtc](https://github.com/AlexxIT/go2rtc). See the origin
   - [Built-in player and download](#built-in-player-and-download)
 - [Log page](#log-page)
 - [What rtc2rec adds to go2rtc](#what-rtc2rec-adds-to-go2rtc)
+- [License](#license)
 - [Terms and definitions](#terms-and-definitions)
 - [Architecture](#architecture)
   - [Live viewing](#live-viewing)
@@ -147,6 +148,10 @@ The second screenshot shows records remaining inside the selected inclusive date
 - Camera availability checks even when no one is watching.
 - A self-hosted web interface with all assets bundled in the recorder.
 - A minimal [Docker image](docker/README.md) for direct H.264 and H.265 streams.
+
+## License
+
+The main `rtc2rec` work is licensed under the [GNU General Public License, version 3 or any later version](LICENSE). The original upstream MIT notice is preserved in [LICENSE-MIT](LICENSE-MIT). Bundled and imported components retain their own notices, including [JAAD](pkg/aac/LICENSE.jaad), [G.722](pkg/g722/LICENSE) and [bundled web assets](www/assets/LICENSES.txt).
 
 ## Terms and definitions
 
